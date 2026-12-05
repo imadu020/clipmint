@@ -1,0 +1,1 @@
+// ClipMint — shared scripts

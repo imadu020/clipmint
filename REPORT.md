@@ -1,0 +1,90 @@
+# ClipMint — Quick-Earn Website: Research + Build Report (29 Nov 2026)
+
+## Verdict: model (c) — productised service — is the fastest legal route to first money
+
+**Built, verified, NOT published.** Site lives in `~/workspace/quickearn/` (static vanilla, same pattern as the fleet). Brand: **ClipMint** (fresh, not one of the 23 fleet names), hard colour vivid violet **#7C3AED** (its own — not ScholarPath green, not PMD blue, not Dreamland orange).
+
+## Evidence — why the other models are slow
+
+| Model | Honest earning reality |
+|---|---|
+| (a) Adsterra tool/calculator site | Ads pay per impression/click at low rates; a new pages.dev site with little traffic earns cents. Money only becomes real after large, sustained traffic — months of SEO first. |
+| (b) Affiliate content site | Needs ranking content + time; commissions arrive weeks–months after traffic, which arrives months after publishing. Slowest of the three to first rupee. |
+| (c) **Service site (built)** | First income needs **1 client, not 10,000 visitors**. Imad already owns the whole production pipeline (Shorts clipping formats proven on GTA 6 Uncovered, captions/subtitles via SubtitleFlow skills, thumbnails, narration). The website is the shop window; outreach (Fiverr/Upwork gigs + direct creator outreach, same playbook as GBOB hunting) brings the first orders. Free tools on the site double as lead magnets, and Adsterra slots are pre-marked as a side stream once traffic comes. |
+
+This does **not** duplicate GBOB: GBOB sells guest-post links to website owners; ClipMint sells video services to creators. Different buyer, different product.
+
+## Competitor prices found (29 Nov 2026, real listings — sources)
+
+**Fiverr (single Shorts / bundles):**
+- Basic Short edit from **$8–$10** (1 Short, captions, 1 revision) — e.g. gigs at $10 Basic / $25 Standard / $50 Premium; $8/$20/$40 tiers.
+- Bundle packs: **3 Reels $25, 5 Reels $50** (Growth/Viral Pro style packs).
+- Short-form with animated captions + thumbnail: up to **$60–$120** per video at the polished end.
+- Sources: fiverr.com gigs — hasibdesi, behing19 ($30/$60/$120), mahbub_hassan_2 ($8/$20/$40), ayeshacv ($10/$25/$50), seifeldein10 ($20/$50/$150), rajugiri832 ($10/$25/$45), nuretauhid ($15–$55).
+
+**Upwork Project Catalog (fixed-price products):**
+- Shorts/Reels editing products cluster at **$20–$50** (tiers $20/$35/$50; $25/$40/$120; $30/$50/$100).
+- Captions/subtitles-only products: **$5–$15** (2–10 minutes of video).
+- Sources: upwork.com/services/product listings (captions product $5/$10/$15; Shorts products $25–$120, $20–$50, $30–$100).
+
+**Clipping/content agencies (monthly retainers):**
+- Open Loop: **$400/mo (12 clips), $700 (24), $1,200 (45)**.
+- Clipwing: **$799.99/mo**. Get On A Pod: **$750/mo**. ShortVids: **from $999/mo** (30–35 shorts). Vidpros: **from $1,000/mo**.
+- Full agencies (SOVE7GN etc.): $2,000–$6,000/mo — a different league, not Imad's buyer.
+- Published-guide consensus: per-clip agency rate **$20–$80**, starter retainers **$250–$1,500/mo** (clipspeed.ai clipping-agency guide; clipwing.pro agency roundup, prices checked 17 Nov 2026).
+
+## ClipMint pricing (set from that evidence — under agencies, above the Fiverr floor)
+
+| Package | Price | Contents |
+|---|---|---|
+| **Trial Pack** | **$49 one-time** | 4 Shorts from 1 long video (≤60 min), animated captions, hooks, sound design, title options, 1 revision each, 72h delivery. ≈$12/Short — Fiverr-level entry, but as a judged-on-your-footage trial. |
+| **Growth** | **$149/month** | 12 Shorts/mo, + thumbnail/cover each, full upload pack (title/description/tags), SRT files, 2 revisions, 48h priority. ≈$12.4/Short with packaging included — far under the $400 agency floor for a similar clip count. |
+| **Daily** | **$299/month** | 30 Shorts/mo (daily posting), + 4 long-video thumbnails, posting calendar, monthly performance review, 2 revisions, 48h priority. ≈$10/Short — undercuts every retainer found while staying profitable for an AI-assisted solo pipeline. |
+| Add-ons | from $5–$15/item | Subtitles-only, thumbnails-only, custom quotes (matches Upwork captions/thumbnail rates). |
+
+## What was built (all in ~/workspace/quickearn/)
+
+- `index.html` — hero, 3 services, how-it-works (4 steps), free-tools section, sister-sites footer (CreatorFlow, SubtitleFlow, ToolVerse, Dreamland).
+- `packages.html` — the 3 tiers above with full deliverables + "every package includes" (rights, licensed music only).
+- `tools.html` — **3 working in-browser lead-magnet tools**: Hook & Title Generator (4 styles × 5 formulas, copy buttons), Shorts Script Timer (word count, wpm slider, seconds + fit verdict + 30s/60s word targets), Caption Line Splitter (configurable max chars, numbered lines, copy-all).
+- `samples.html` — 3 clearly-labelled sample slots for Imad's real GTA 6 Uncovered / Infinite Lens work. **No fabricated testimonials, no invented earnings, no fake client names** — the page says so openly.
+- `faq.html` — revisions, ownership/rights (client keeps 100%), turnaround, music/Content-ID safety, payment ("confirmed personally before work starts").
+- `order.html` — order form that **prepares a copyable order message locally** (nothing is uploaded) + a clearly marked **[ CONTACT / ORDER CHANNEL TO BE ADDED AT LAUNCH ]** placeholder.
+- `assets/styles.css`, `assets/tools.js`, `assets/app.js`, `sitemap.xml` (6 URLs, clipmint.pages.dev base), `robots.txt`.
+- Adsterra: one clearly-labelled "Advertisement" placeholder slot per page, ready for Imad's real Adsterra codes at launch. **No Gumroad anywhere (grep-verified). No invented WhatsApp number, email, or payment link anywhere.**
+
+## Verification (29 Nov 2026, local)
+
+- Local server: **all 6 pages + sitemap + robots + CSS + JS = HTTP 200**.
+- Tool logic unit-tested in Node: hook generator returns 5 styled hooks with topic inserted; timer: 150 words @150 wpm = exactly 60s with correct verdict and word targets; splitter breaks a test sentence into ≤20-char lines correctly.
+- Responsive: viewport meta on every page, `overflow-x:hidden`, border-box, fluid grids (CSS audit — no real-device render in sandbox, stated honestly).
+
+## Honest earning timeline — NO guarantee
+
+- **First money:** only when the first client orders. That depends on outreach (Fiverr/Upwork gigs live + direct messages to creators), realistically **days to a few weeks** of consistent hunting — not automatic, and not promised.
+- **Ads:** the marked Adsterra slots earn meaningfully only after real traffic; treat as pocket money until the free tools rank.
+- **What compounds:** every delivered order = samples + a real testimonial (with permission) = easier next orders. The Trial Pack is designed to be that first yes.
+
+## What Imad must give to launch (the only blockers)
+
+1. **Brand OK** — "ClipMint" yes/no (and colour #7C3AED).
+2. **Contact/order channel** — WhatsApp number or email to put in the order-page placeholder.
+3. **Payment method** he accepts (e.g. Payoneer / bank / marketplace escrow) — his choice, confirmed by him.
+4. **2–3 sample video links** (GTA 6 Uncovered Shorts + an Infinite Lens clip) + a thumbnail set, to fill the sample slots.
+
+## Publish steps (when he says go — same pattern as Dreamland)
+
+1. Create empty private GitHub repo `imadu020/clipmint` in his signed-in Chrome.
+2. Push this folder (master), verify with ls-remote.
+3. Cloudflare Pages: Connect to Git → repo clipmint, project name **clipmint**, production branch master, no build command, output `/`.
+4. Live-verify the homepage + tools page, then add ClipMint to ToolVerse and the fleet list; put the same gig copy on Fiverr/Upwork and start creator outreach.
+
+## LAUNCH PREP — 5 Dec 2026 (Imad's order, 16:36 PKT)
+
+Launch decided: go live NOW with a FREE launch tier; interim order inbox = WebMint Facebook Page messages (https://www.facebook.com/webmint.pk/) until Imad gives a WhatsApp/email. Changes made in this folder (launch candidate, committed locally):
+
+- **Free launch tier sitewide:** launch-offer banner on all 6 pages (first Short FREE during the first month after launch — clipping + captions + thumbnail, no card, no commitment); a "Launch — FREE" $0 card placed FIRST on packages.html with the paid Trial/Growth/Daily cards kept visible below it; a matching launch section + "$0 first Short" stat on index.html; free-offer Q&A added to faq.html.
+- **Order contact:** every order CTA (header CTA on all pages, all package CTAs, homepage CTAs, footer) now points to the Facebook Page, labelled "Message us to order". The deliberate "[ CONTACT / ORDER CHANNEL TO BE ADDED AT LAUNCH ]" placeholder block on order.html was replaced with the Messenger route; the order form now includes the Launch–FREE package option and its prepared message is pasted into the Page chat. Nav/footer "Order" page links unchanged.
+- **Samples:** the three "[ … to be added at launch ]" placeholder blocks were replaced with the honest launch note — "Be one of the first — order during the free launch window and your Short could be featured here, with your permission." The cards still describe only our own channel work (GTA 6 Uncovered, Infinite Lens). No invented samples, testimonials or counts.
+- Footer hub link text updated ToolVerse → WebMint (same URL). `.placeholder` CSS rule removed; "placeholder" now appears only as legitimate HTML form placeholder= attributes.
+- Verified locally 5 Dec: all pages serve 200, all 3 tools pass functional tests, free-tier copy present on homepage + packages, zero placeholder-content markers. Publish pattern unchanged: repo imadu020/clipmint → Cloudflare Pages clipmint, output /.
