@@ -14,13 +14,15 @@
 <link rel="stylesheet" href="assets/studio.css">
 </head><body>
 <header class="topbar"><a class="logo" href="index.html">Clip<span>Mint</span></a>
-<nav><a href="index.html">Home</a><a href="studio.html" class=active>Make Shorts</a><a href="packages.html">Packages</a><a href="tools.html">Free Tools</a><a href="samples.html">Samples</a><a href="faq.html">FAQ</a><a href="order.html">Order</a></nav>
-<a class="cta small" href="https://www.facebook.com/webmint.pk/" target="_blank" rel="noopener">Message us to order</a></header>
-<div class="launchbanner"><strong>Launch offer:</strong> your first Short is <strong>FREE</strong> during our first month — clipping, captions &amp; thumbnail from your long video. No card, no commitment. <a href="https://www.facebook.com/webmint.pk/" target="_blank" rel="noopener">Message us to order</a></div>
+<nav><a href="index.html">Home</a><a href="studio.html" class=active>Make Shorts</a><a href="tools.html">Free Tools</a><a href="samples.html">Samples</a><a href="faq.html">FAQ</a></nav>
+<a class="cta small" href="#make">Make Shorts — Free</a></header>
+<aside class="ad-rail rail-left" aria-label="Advertisement"><div class="ad-slot" data-slot="rail-left"></div></aside>
+<aside class="ad-rail rail-right" aria-label="Advertisement"><div class="ad-slot" data-slot="rail-right"></div></aside>
 <main>
+<div id="make"></div>
 
 <section class="hero slim"><h1>Make Shorts right here — free, in your browser.</h1>
-<p>Drop in a podcast, stream or talking-head video. ClipMint Studio finds the <strong>3 best moments</strong>, reframes them vertical, adds word-by-word captions and a hook title — and hands you a finished Short to download. No software to install, no sign-up.</p>
+<p>Drop in a podcast, stream or talking-head video. ClipMint Studio finds the <strong>3 best moments</strong>, you pick the one you like — <strong>1, 2 or 3</strong> — reframe it vertical, add word-by-word captions and a hook title, and download the finished Short. No software to install, no sign-up, nothing to message.</p>
 <p class="launch-note"><strong>Private by design:</strong> everything runs 100% in your browser on your own device. Your video is never uploaded to any server — ClipMint does not even have one. Close the tab and the file is gone.</p>
 <p class="fine" id="status">Pick a video to start.</p>
 </section>
@@ -39,8 +41,9 @@
 <button class="cta" id="analyseBtn" type="button" disabled>Find my 3 best moments</button>
 <div class="progress"><div id="analyseBar"></div></div>
 <p class="fine" id="analyseStatus">The video engine (~32 MB) downloads once, the first time you analyse or export.</p>
+<div class="ad-slot ad-inflow" data-slot="processing"></div>
 <div id="candSection" hidden>
-<h3>Your best moments</h3>
+<h3>Your best moments — select one: 1, 2 or 3</h3>
 <div class="cards" id="candidates"></div>
 </div>
 </section>
@@ -85,13 +88,16 @@
 <div class="out" id="capList"></div>
 </section>
 
-<section class="tool"><h2>5 · Export your Short</h2>
+<section class="tool"><h2>5 · Your Short — download it</h2>
 <p>Renders a 720×1280 MP4 (H.264) with your crop, hook title and captions burned in — ready for Shorts, Reels and TikTok.</p>
+<video id="resultVideo" controls playsinline hidden></video>
+<div class="ad-slot ad-inflow" data-slot="result-top"></div>
 <button class="cta" id="exportBtn" type="button">Export MP4 — 720×1280</button>
 <button class="cta ghost" id="thumbBtn" type="button">Save thumbnail (JPG)</button>
 <div class="progress"><div id="exportBar"></div></div>
 <p class="fine" id="exportStatus"></p>
 <a class="cta" id="dlLink" href="#" download="clipmint-short.mp4" hidden>⬇ Download your Short</a>
+<div class="ad-slot ad-inflow" data-slot="result-bottom"></div>
 </section>
 
 <section><h2>Better than YouTube's clip button</h2>
@@ -105,24 +111,23 @@
 </table>
 </section>
 
-<section class="launch"><h2>Rather have it done for you?</h2>
-<p>The Studio is free and instant. If you'd rather a human picks your moments, checks every caption and designs your thumbnail, our done-for-you trials are still here — the first Short is free during launch month.</p>
-<a class="cta" href="order.html">Start a free trial</a>
-<a class="cta ghost" href="packages.html">See how it works</a></section>
+<section class="followfb"><h2>Follow us on Facebook</h2>
+<p>New features, sample Shorts and creator tips — on the WebMint Facebook Page.</p>
+<a class="cta" href="https://www.facebook.com/webmint.pk/" target="_blank" rel="noopener">Follow us on Facebook</a></section>
 
 </main>
-<div class="adslot" aria-label="Advertisement">Advertisement</div>
 <footer>
 <div class="footgrid">
-<div><strong>ClipMint</strong><p>Shorts clipping, captions &amp; thumbnails for creators and small businesses. Done-for-you, fixed prices, fast turnaround.</p></div>
+<div><strong>ClipMint</strong><p>The free in-browser Shorts maker: upload a long video, download a finished Short. Your files never leave your device.</p></div>
 <div><strong>Our other tools</strong>
 <a href="https://creatorsflow-ai.pages.dev" target="_blank" rel="noopener">CreatorFlow</a>
 <a href="https://subtitleflow-ai.pages.dev" target="_blank" rel="noopener">SubtitleFlow</a>
 <a href="https://webmintpk.pages.dev" target="_blank" rel="noopener">WebMint — all our sites</a>
 <a href="https://dreamlandhd.pages.dev" target="_blank" rel="noopener">Dreamland</a><a href="/#all-our-websites">All our websites</a></div>
-<div><strong>Start</strong><a href="studio.html">Make Shorts</a><a href="packages.html">Packages</a><a href="tools.html">Free Tools</a><a href="order.html">Order</a><a href="https://www.facebook.com/webmint.pk/" target="_blank" rel="noopener">Message us to order</a></div>
+<div><strong>Start</strong><a href="studio.html">Make Shorts</a><a href="tools.html">Free Tools</a><a href="samples.html">Samples</a><a href="faq.html">FAQ</a></div>
 </div>
-<p class="fine">ClipMint Studio runs entirely in your browser using FFmpeg.wasm (LGPL). Your videos are never uploaded. Sample slots show our own channel work — we never publish fake client results.</p>
+<p class="fine">ClipMint Studio runs entirely in your browser using FFmpeg.wasm (LGPL). Your videos are never uploaded. Samples show our own channel work — we never publish fake client results.</p>
 </footer>
+<script src="assets/js/ads.js"></script>
 <script type="module" src="assets/js/studio/studio.js"></script>
 </body></html>

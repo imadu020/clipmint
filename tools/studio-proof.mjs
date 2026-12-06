@@ -1,10 +1,12 @@
 /* ClipMint Studio headless end-to-end proof — serves the repo, boots
-   studio.html in Chromium, feeds it a generated test video whose loud,
-   moving section is known (25–70s of 100s), and drives the REAL UI:
-   analyse → candidate moments → pick one → title + script captions →
-   export. The downloaded MP4 is then verified with ffprobe, and a frame
-   is compared against a caption-free reference render (built with the
-   app's own shortArgs through system ffmpeg) to prove overlays burned in.
+   studio.html in Chromium, feeds it a generated test video with two known
+   loud, moving sections (15–50s and 65–105s of 120s), and drives the REAL
+   UI: analyse → candidate moments → pick one → title + script captions →
+   export. The downloaded MP4 is then verified with ffprobe, the on-page
+   result player must be showing it, and a frame is compared against a
+   caption-free reference render (built with the app's own shortArgs
+   through system ffmpeg) to prove overlays burned in. Finally the
+   homepage (which embeds the same Studio) must load with zero errors.
 
    The sandbox's Chromium cannot reach the public CDN (proxy auth), so the
    exact pinned jsDelivr files are served from local npm tarballs — the
@@ -38,14 +40,16 @@ const run = (bin, args) => execFileSync(bin, args, { cwd: W, stdio: ['ignore', '
 const ff = (args) => run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args]);
 
 /* ---------- 1. Generate the test video ----------
-   0–25s static + silent · 25–70s moving test pattern + loud modulated tone
-   · 70–100s static + silent. The best moment must come from 25–70s. */
-ff(['-f', 'lavfi', '-i', 'color=c=0x101018:size=640x360:rate=30:duration=25', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '25', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', 'seg1.mp4']);
-ff(['-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=45', '-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*330*t)*(0.6+0.4*sin(2*PI*2*t))':s=48000:duration=45", '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'seg2.mp4']);
-ff(['-f', 'lavfi', '-i', 'color=c=0x101018:size=640x360:rate=30:duration=30', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', 'seg3.mp4']);
-fs.writeFileSync(path.join(W, 'list.txt'), "file 'seg1.mp4'\nfile 'seg2.mp4'\nfile 'seg3.mp4'\n");
+   Two loud/moving regions (15–50s, 65–105s) inside static+silent filler.
+   The picker must propose ≥2 candidates and rank a loud region first. */
+const seg = (name, dur, loud) => {
+  if (loud) ff(['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=30:duration=${dur}`, '-f', 'lavfi', '-i', `aevalsrc='0.5*sin(2*PI*330*t)*(0.6+0.4*sin(2*PI*2*t))':s=48000:duration=${dur}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', name]);
+  else ff(['-f', 'lavfi', '-i', `color=c=0x101018:size=640x360:rate=30:duration=${dur}`, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', String(dur), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', name]);
+};
+seg('seg1.mp4', 15, false); seg('seg2.mp4', 35, true); seg('seg3.mp4', 15, false); seg('seg4.mp4', 40, true); seg('seg5.mp4', 15, false);
+fs.writeFileSync(path.join(W, 'list.txt'), "file 'seg1.mp4'\nfile 'seg2.mp4'\nfile 'seg3.mp4'\nfile 'seg4.mp4'\nfile 'seg5.mp4'\n");
 ff(['-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', 'test.mp4']);
-check('test video generated (100s, loud/moving 25–70s)', fs.statSync(path.join(W, 'test.mp4')).size > 100000);
+check('test video generated (120s, loud/moving 15–50s + 65–105s)', fs.statSync(path.join(W, 'test.mp4')).size > 100000);
 
 /* ---------- 2. Serve the repo + shim the CDN ---------- */
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.xml': 'application/xml', '.png': 'image/png' };
@@ -103,7 +107,7 @@ const parseRange = (txt) => {
 };
 const ranges = cards.map(parseRange);
 const overlap = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
-check('analysis: #1 moment is the loud/moving section', ranges[0] && overlap(ranges[0].start, ranges[0].end, 25, 70) >= 25, JSON.stringify(ranges[0]));
+check('analysis: #1 moment is a loud/moving section', ranges[0] && Math.max(overlap(ranges[0].start, ranges[0].end, 15, 50), overlap(ranges[0].start, ranges[0].end, 65, 105)) >= 25, JSON.stringify(ranges[0]));
 
 /* Which caption path will the export take? (informational + asserted sane) */
 const filt = await page.evaluate(async () => {
@@ -134,6 +138,8 @@ const outPath = path.join(W, 'short.mp4');
 await download.saveAs(outPath);
 const doneText = await page.textContent('#exportStatus');
 check('export: finished and download produced', /Done/.test(doneText), doneText.trim().slice(0, 110));
+const resultShown = await page.evaluate(() => { const v = document.getElementById('resultVideo'); return v && !v.hidden && !!v.src; });
+check('export: finished Short is playing in the on-page result player', !!resultShown);
 
 /* ---------- 4. Verify the MP4 ---------- */
 const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', outPath]).toString());
@@ -154,6 +160,26 @@ const differ = !fs.readFileSync(path.join(W, 'f_short.png')).equals(fs.readFileS
 check('output: hook/captions visibly burned in at t=1s (frame differs from clean render)', differ);
 
 check('zero page errors across the whole run', errors.length === 0, errors.join(' | '));
+
+/* ---------- 5. Homepage (Studio-first) loads clean ---------- */
+const home = await browser.newPage();
+const homeErrors = [];
+home.on('pageerror', e => homeErrors.push('pageerror: ' + e.message));
+home.on('console', m => { if (m.type() === 'error') homeErrors.push('console: ' + m.text()); });
+await home.route('https://cdn.jsdelivr.net/npm/@ffmpeg/**', async route => {
+  try {
+    const u = new URL(route.request().url());
+    const rest = decodeURIComponent(u.pathname).replace('/npm/@ffmpeg/', '');
+    const slash = rest.indexOf('/');
+    const dir = PKG_MAP[rest.slice(0, slash)];
+    const data = await readFile(path.join(FFCDN, dir, rest.slice(slash + 1)));
+    await route.fulfill({ status: 200, contentType: rest.endsWith('.wasm') ? 'application/wasm' : 'text/javascript', body: data });
+  } catch (e) { await route.abort(); }
+});
+await home.goto('http://127.0.0.1:8983/index.html', { waitUntil: 'networkidle' });
+await home.waitForTimeout(600);
+const homeOk = await home.evaluate(() => !!document.getElementById('drop') && !!document.getElementById('make'));
+check('homepage: Studio-first page loads with the maker + zero page errors', homeOk && homeErrors.length === 0, homeErrors.join(' | '));
 
 await browser.close();
 server.close();

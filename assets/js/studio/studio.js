@@ -13,7 +13,7 @@ const els = {};
  'editorSection', 'stage', 'preview', 'capOverlay', 'hookOverlay', 'playBtn', 'startRange', 'endRange',
  'startRead', 'endRead', 'durRead', 'panX', 'panY', 'zoom', 'titleInput', 'hookInput',
  'scriptText', 'scriptBtn', 'speechBtn', 'speechNote', 'capList', 'capStatus',
- 'exportBtn', 'exportBar', 'exportStatus', 'dlLink', 'thumbBtn', 'status']
+ 'exportBtn', 'exportBar', 'exportStatus', 'dlLink', 'thumbBtn', 'status', 'resultVideo']
   .forEach(id => { els[id] = $(id); });
 
 const S = {
@@ -407,6 +407,7 @@ els.exportBtn.addEventListener('click', async () => {
     const data = await ffw.readFile('short.mp4');
     const blob = new Blob([data.buffer], { type: 'video/mp4' });
     const url = URL.createObjectURL(blob);
+    if (els.resultVideo) { els.resultVideo.src = url; els.resultVideo.hidden = false; }
     els.dlLink.href = url;
     els.dlLink.download = 'clipmint-short.mp4';
     els.dlLink.hidden = false;

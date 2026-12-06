@@ -32,3 +32,8 @@ table.cmp{width:100%;border-collapse:collapse;margin:14px 0}
 table.cmp th,table.cmp td{border:1px solid #26262e;padding:11px 13px;text-align:left;vertical-align:top}
 table.cmp th{background:#17171F;color:#fff}
 table.cmp td.us{background:#221a33}
+
+#resultVideo{width:min(320px,86vw);aspect-ratio:9/16;background:#000;border-radius:14px;border:2px solid #7C3AED;display:block;margin:14px 0}
+.ad-inflow{margin:14px 0}
+.ad-inflow:empty{display:none}
+.followfb{background:#17171F;border:2px solid #7C3AED;border-radius:14px;padding:24px;margin:26px 0;text-align:center}
