@@ -114,18 +114,20 @@ The message-us model is gone. ClipMint is now the in-browser Studio itself:
 - **Sitemap:** /, studio.html, tools.html, samples.html, faq.html.
 
 ### Ad placement map (owner's earning design)
-All slots use the fleet `assets/js/ads.js` ADS_CONFIG pattern; every slot is EMPTY until ClipMint's Adsterra registration lands (owner-Chrome step), and empty slots remove themselves — zero visible placeholders.
+All slots use the fleet `assets/js/ads.js` ADS_CONFIG pattern; empty slots remove themselves — zero visible placeholders.
 | Slot | Where | Purpose |
 |---|---|---|
 | `rail-left` / `rail-right` | Fixed 160×600 side rails, viewport ≥1200px, every page | Standing side-rails rule (no bottom page ads) |
 | `processing` | In-flow, Studio step 2 (under the analysis status) | Shown while moments are being found |
 | `result-top` | In-flow, Studio step 5, above the result player / export buttons | Download-step monetisation |
 | `result-bottom` | In-flow, Studio step 5, under the download button | Download-step monetisation |
-Slots never cover or mimic the download button. When Adsterra keys land, paste them into `window.ADS_CONFIG.slots` in assets/js/ads.js and every slot activates on its own.
+Slots never cover or mimic the download button.
+
+**WIRED 6 Dec 2026** — Adsterra registered (website ID 6257361, Approved, adult OFF; record #39 in ~/workspace/sites-growth/ADSTERRA_CODES_2DEC.md). Each unit is invoked at most once per page, filled in priority order: `rail-left` = Native Banner (bauval.org), `processing` = 728×90 (shoukiga.com), `result-top` = 300×250 (shoukiga.com invoke.js). `rail-right` stays EMPTY (only one Native unit exists and a 300×250 would overflow the 160px rail) and `result-bottom` stays EMPTY (no unit remains). Smartlink runs as one labelled "Sponsored" footer link (rel="sponsored noopener") on index.html and studio.html only.
 
 ### Proof notes (rebuilt site, 6 Dec 2026)
 - Unit tests: 18/18 PASS (moment scoring, caption timing, crop geometry, ffmpeg args).
 - Headless end-to-end proof (`tools/studio-proof.mjs`): drives the REAL UI on studio.html — upload → analyse → 3 candidate cards → pick → title/hook → script captions → export — then verifies the MP4 with ffprobe (H.264 + AAC, 720×1280, duration matches the pick), checks the finished Short appears in the on-page result player, proves overlay burn-in by frame-differencing against a caption-free reference render, asserts zero page errors on studio.html AND on the Studio-first homepage.
 - Two defects found during proving were in the PROOF HARNESS, not the product: (1) the first test video was assembled from segment files with stream-copy concat, which smeared the AAC timeline across segment boundaries (loud audio bled ~15s into silent gaps — verified with system ffmpeg; the app's analysis had faithfully reported the defective file). The generator now builds the test video in a single pass with the concat filter. (2) The proof counted candidate cards the moment the first appeared while thumbnails were still being grabbed per-card; the app now appends all cards first and fills thumbnails after (better UX too), and the proof waits for the "Found N best moments" status.
 - Caption path taken by the pinned wasm core in the proof environment: the filter probe reports `subtitles=true` (libass ASS karaoke burn-in) and `overlay=true`; the PNG-overlay fallback remains for cores without libass.
-- Not provable headless (unchanged from v1): Web Speech captions (needs a real microphone + Chrome's recogniser), real-device performance with large files, and Adsterra rendering (slots are empty until registration).
+- Not provable headless (unchanged from v1): Web Speech captions (needs a real microphone + Chrome's recogniser), real-device performance with large files, and live Adsterra ad rendering (codes wired 6 Dec 2026; what the network actually serves can only be seen in a real browser).
