@@ -50,7 +50,7 @@ This does **not** duplicate GBOB: GBOB sells guest-post links to website owners;
 - `samples.html` — 3 clearly-labelled sample slots for Imad's real GTA 6 Uncovered / Infinite Lens work. **No fabricated testimonials, no invented earnings, no fake client names** — the page says so openly.
 - `faq.html` — revisions, ownership/rights (client keeps 100%), turnaround, music/Content-ID safety, payment ("confirmed personally before work starts").
 - `order.html` — order form that **prepares a copyable order message locally** (nothing is uploaded) + a clearly marked **[ CONTACT / ORDER CHANNEL TO BE ADDED AT LAUNCH ]** placeholder.
-- `assets/styles.css`, `assets/tools.js`, `assets/app.js`, `sitemap.xml` (6 URLs, clipmint.pages.dev base), `robots.txt`.
+- `assets/styles.css`, `assets/tools.js`, `assets/app.js`, `sitemap.xml` (6 URLs, clipmint-580.pages.dev base), `robots.txt`.
 - Adsterra: one clearly-labelled "Advertisement" placeholder slot per page, ready for Imad's real Adsterra codes at launch. **No Gumroad anywhere (grep-verified). No invented WhatsApp number, email, or payment link anywhere.**
 
 ## Verification (29 Nov 2026, local)
@@ -88,3 +88,9 @@ Launch decided: go live NOW with a FREE launch tier; interim order inbox = WebMi
 - **Samples:** the three "[ … to be added at launch ]" placeholder blocks were replaced with the honest launch note — "Be one of the first — order during the free launch window and your Short could be featured here, with your permission." The cards still describe only our own channel work (GTA 6 Uncovered, Infinite Lens). No invented samples, testimonials or counts.
 - Footer hub link text updated ToolVerse → WebMint (same URL). `.placeholder` CSS rule removed; "placeholder" now appears only as legitimate HTML form placeholder= attributes.
 - Verified locally 5 Dec: all pages serve 200, all 3 tools pass functional tests, free-tier copy present on homepage + packages, zero placeholder-content markers. Publish pattern unchanged: repo imadu020/clipmint → Cloudflare Pages clipmint, output /.
+
+## Finishing pass — 6 Dec 2026
+- Canonical domain is https://clipmint-580.pages.dev (plain clipmint.pages.dev belongs to an unrelated third-party site). sitemap.xml, robots.txt, canonical + og:url on all 6 pages updated.
+- GSC verification meta + Bing msvalidate meta added to the homepage head (console property creation/verification still to be confirmed in the owner's signed-in Chrome).
+- IndexNow key: 9176a4d32b259b63abcc32b29cabaf7d (key file at site root).
+- Fleet directory ("All our websites", 46 links) added to the homepage; footer link added on all pages. ClipMint also added as an entry to the other 45 properties' directories and as WebMint hub card #46.

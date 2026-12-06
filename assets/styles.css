@@ -31,3 +31,5 @@ footer{border-top:1px solid #26262e;padding:26px 20px;max-width:1080px;margin:0 
 .footgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
 .footgrid a{display:block;margin:6px 0;text-decoration:none}
 @media (max-width:560px){.cta.small{margin-left:0}.topbar{gap:10px}}
+
+.fleetgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}.fleetgroup h3{color:#A78BFA;margin:0 0 6px}.fleetgroup a{display:block;margin:5px 0;text-decoration:none;color:#E7E7EA}.fleetgroup a strong{color:#fff}.fleetgroup a:hover{color:#A78BFA}
