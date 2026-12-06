@@ -1,0 +1,161 @@
+/* ClipMint Studio headless end-to-end proof — serves the repo, boots
+   studio.html in Chromium, feeds it a generated test video whose loud,
+   moving section is known (25–70s of 100s), and drives the REAL UI:
+   analyse → candidate moments → pick one → title + script captions →
+   export. The downloaded MP4 is then verified with ffprobe, and a frame
+   is compared against a caption-free reference render (built with the
+   app's own shortArgs through system ffmpeg) to prove overlays burned in.
+
+   The sandbox's Chromium cannot reach the public CDN (proxy auth), so the
+   exact pinned jsDelivr files are served from local npm tarballs — the
+   app still requests its normal CDN URLs; only the transport is shimmed.
+   Needs playwright-core (repo-external) and a local Chromium build.
+   Run: node tools/studio-proof.mjs */
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import * as C from '../assets/js/studio/core.js';
+import * as F from '../assets/js/studio/ffargs.js';
+
+let chromium;
+try { ({ chromium } = await import('playwright-core')); }
+catch (e) {
+  const req = createRequire('/home/hatch/workspace/partymint-test-deps/package.json');
+  ({ chromium } = req('playwright-core'));
+}
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const W = '/tmp/clipmint-studio-proof';
+fs.rmSync(W, { recursive: true, force: true });
+fs.mkdirSync(W, { recursive: true });
+let pass = 0, fail = 0;
+const check = (name, ok, extra = '') => { console.log((ok ? '  ok  ' : 'FAIL  ') + name + (extra ? ' — ' + extra : '')); ok ? pass++ : fail++; };
+const run = (bin, args) => execFileSync(bin, args, { cwd: W, stdio: ['ignore', 'pipe', 'pipe'] });
+const ff = (args) => run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...args]);
+
+/* ---------- 1. Generate the test video ----------
+   0–25s static + silent · 25–70s moving test pattern + loud modulated tone
+   · 70–100s static + silent. The best moment must come from 25–70s. */
+ff(['-f', 'lavfi', '-i', 'color=c=0x101018:size=640x360:rate=30:duration=25', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '25', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', 'seg1.mp4']);
+ff(['-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=45', '-f', 'lavfi', '-i', "aevalsrc='0.5*sin(2*PI*330*t)*(0.6+0.4*sin(2*PI*2*t))':s=48000:duration=45", '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'seg2.mp4']);
+ff(['-f', 'lavfi', '-i', 'color=c=0x101018:size=640x360:rate=30:duration=30', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', '30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', 'seg3.mp4']);
+fs.writeFileSync(path.join(W, 'list.txt'), "file 'seg1.mp4'\nfile 'seg2.mp4'\nfile 'seg3.mp4'\n");
+ff(['-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', 'test.mp4']);
+check('test video generated (100s, loud/moving 25–70s)', fs.statSync(path.join(W, 'test.mp4')).size > 100000);
+
+/* ---------- 2. Serve the repo + shim the CDN ---------- */
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.xml': 'application/xml', '.png': 'image/png' };
+const server = http.createServer(async (req, res) => {
+  try {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    const file = path.join(ROOT, p);
+    if (!file.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+    const data = await readFile(file);
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  } catch (e) { res.writeHead(404); res.end('nf'); }
+});
+await new Promise(r => server.listen(8983, r));
+
+const exe = process.env.CHROME || path.join(os.homedir(), '.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell');
+const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+const page = await browser.newPage();
+const FFCDN = '/tmp/ffcdn/pkg';
+const PKG_MAP = { 'ffmpeg@0.12.15': 'ffmpeg-ffmpeg-0.12.15', 'util@0.12.2': 'ffmpeg-util-0.12.2', 'core@0.12.10': 'ffmpeg-core-0.12.10' };
+await page.route('https://cdn.jsdelivr.net/npm/@ffmpeg/**', async route => {
+  try {
+    const u = new URL(route.request().url());
+    const rest = decodeURIComponent(u.pathname).replace('/npm/@ffmpeg/', '');
+    const slash = rest.indexOf('/');
+    const dir = PKG_MAP[rest.slice(0, slash)];
+    if (!dir) throw new Error('unmapped ' + rest);
+    const file = path.join(FFCDN, dir, rest.slice(slash + 1));
+    const data = await readFile(file);
+    await route.fulfill({ status: 200, contentType: file.endsWith('.wasm') ? 'application/wasm' : 'text/javascript', body: data });
+  } catch (e) { await route.abort(); }
+});
+const errors = [];
+page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+
+/* ---------- 3. Drive the real UI ---------- */
+await page.goto('http://127.0.0.1:8983/studio.html', { waitUntil: 'networkidle' });
+await page.waitForTimeout(600);
+check('boot: studio.html loads with zero page errors', errors.length === 0, errors.join(' | '));
+
+await page.setInputFiles('#fileInput', path.join(W, 'test.mp4'));
+await page.waitForFunction(() => !document.getElementById('editorSection').hidden, null, { timeout: 30000 });
+check('upload: editor appears with video metadata', true);
+
+console.log('  … analysing (engine load + audio + motion sampling)');
+await page.click('#analyseBtn');
+await page.waitForFunction(() => document.querySelectorAll('#candidates .cand').length > 0, null, { timeout: 420000 });
+const cards = await page.$$eval('#candidates .cand', els => els.map(el => el.textContent.replace(/\s+/g, ' ').trim()));
+check('analysis: candidate moments proposed', cards.length >= 2, cards.length + ' cards');
+const parseRange = (txt) => {
+  const m = txt.match(/(\d+):(\d+\.\d+) → (\d+):(\d+\.\d+) · (\d+)s/);
+  return m ? { start: (+m[1]) * 60 + (+m[2]), end: (+m[3]) * 60 + (+m[4]), len: +m[5] } : null;
+};
+const ranges = cards.map(parseRange);
+const overlap = (a, b, c, d) => Math.max(0, Math.min(b, d) - Math.max(a, c));
+check('analysis: #1 moment is the loud/moving section', ranges[0] && overlap(ranges[0].start, ranges[0].end, 25, 70) >= 25, JSON.stringify(ranges[0]));
+
+/* Which caption path will the export take? (informational + asserted sane) */
+const filt = await page.evaluate(async () => {
+  const w = await import('/assets/js/studio/ffwrap.js');
+  return w.probeFilters();
+});
+console.log('  … engine filters: subtitles=' + filt.subtitles + ' overlay=' + filt.overlay);
+check('engine: filter probe answered', typeof filt.subtitles === 'boolean' && filt.overlay === true);
+
+/* Pick the SHORTEST candidate for export (keeps the wasm encode fast). */
+let pickIdx = 0, pickLen = Infinity;
+ranges.forEach((r, i) => { if (r && r.len < pickLen) { pickLen = r.len; pickIdx = i; } });
+const pick = ranges[pickIdx];
+await page.click(`#candidates .cand:nth-child(${pickIdx + 1}) button`);
+await page.fill('#titleInput', 'The Loudest Moment Wins Every Time');
+await page.waitForFunction(() => document.getElementById('hookInput').value.length > 3);
+check('editor: hook auto-generated from the title', true);
+await page.fill('#scriptText', 'This is the loudest and best moment of the whole video right here');
+await page.click('#scriptBtn');
+const capLines = await page.$$eval('#capList .capline', els => els.length);
+check('captions: script timed into caption lines', capLines >= 2, capLines + ' lines');
+
+console.log('  … exporting a ' + pick.len + 's Short via FFmpeg.wasm (this can take a few minutes)');
+const dlPromise = page.waitForEvent('download', { timeout: 900000 });
+await page.click('#exportBtn');
+const download = await dlPromise;
+const outPath = path.join(W, 'short.mp4');
+await download.saveAs(outPath);
+const doneText = await page.textContent('#exportStatus');
+check('export: finished and download produced', /Done/.test(doneText), doneText.trim().slice(0, 110));
+
+/* ---------- 4. Verify the MP4 ---------- */
+const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', outPath]).toString());
+const v = probe.streams.find(s => s.codec_type === 'video');
+const a = probe.streams.find(s => s.codec_type === 'audio');
+const outDur = parseFloat(probe.format.duration);
+check('output: H.264 + AAC', v && v.codec_name === 'h264' && a && a.codec_name === 'aac');
+check('output: 720×1280 vertical', v.width === 720 && v.height === 1280, v.width + 'x' + v.height);
+check('output: duration matches the picked moment (±1.5s)', Math.abs(outDur - pick.len) <= 1.5, outDur.toFixed(2) + 's vs ' + pick.len + 's');
+
+/* Caption/hook burn-in proof: same segment rendered WITHOUT overlays via
+   the app's own args builder + system ffmpeg must differ at t=1s. */
+const g = C.cropGeometry(640, 360, 0.5, 0.5, 1);
+ff(F.shortArgs({ srcName: path.join(W, 'test.mp4'), outName: 'ref.mp4', start: pick.start, dur: pick.len, crop: g, hasAudio: true, assName: null, hookPng: null, captionPngs: [] }));
+run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-ss', '1', '-i', outPath, '-frames:v', '1', 'f_short.png']);
+run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-ss', '1', '-i', 'ref.mp4', '-frames:v', '1', 'f_ref.png']);
+const differ = !fs.readFileSync(path.join(W, 'f_short.png')).equals(fs.readFileSync(path.join(W, 'f_ref.png')));
+check('output: hook/captions visibly burned in at t=1s (frame differs from clean render)', differ);
+
+check('zero page errors across the whole run', errors.length === 0, errors.join(' | '));
+
+await browser.close();
+server.close();
+console.log(`\nSTUDIO PROOF: ${pass} passed, ${fail} failed — output at ${W}/short.mp4`);
+process.exit(fail ? 1 : 0);

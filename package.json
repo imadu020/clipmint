@@ -1,0 +1,1 @@
+{"description":"ClipMint — Shorts clipping service + ClipMint Studio (in-browser Shorts maker). Static site; package.json exists only so Node can run the unit tests in tests/ and the headless proof in tools/.","name":"clipmint","private":true,"scripts":{"test":"node tests/run-tests.mjs"},"type":"module"}
