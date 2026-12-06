@@ -98,6 +98,7 @@ async function renderCandidates() {
   els.candidates.innerHTML = '';
   els.candSection.hidden = S.candidates.length === 0;
   const g = cropGeometry(S.meta.vw || 16, S.meta.vh || 9, 0.5, 0.5, 1);
+  const cards = [];
   for (const c of S.candidates) {
     const card = document.createElement('div');
     card.className = 'card cand';
@@ -115,6 +116,11 @@ async function renderCandidates() {
       status(`Moment #${c.rank} loaded in the editor — fine-tune, add captions, export.`);
     });
     els.candidates.appendChild(card);
+    cards.push([card, c]);
+  }
+  /* Thumbnails fill in AFTER every card is on screen — the choices must
+     never wait on frame grabs. */
+  for (const [card, c] of cards) {
     try {
       const cv = await grabFrame(S.url, Math.min(c.start + 1.5, c.end - 0.1), g, 216, 384);
       card.querySelector('canvas').getContext('2d').drawImage(cv, 0, 0);

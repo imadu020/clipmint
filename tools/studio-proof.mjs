@@ -41,14 +41,25 @@ const ff = (args) => run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', 
 
 /* ---------- 1. Generate the test video ----------
    Two loud/moving regions (15–50s, 65–105s) inside static+silent filler.
-   The picker must propose ≥2 candidates and rank a loud region first. */
-const seg = (name, dur, loud) => {
-  if (loud) ff(['-f', 'lavfi', '-i', `testsrc2=size=640x360:rate=30:duration=${dur}`, '-f', 'lavfi', '-i', `aevalsrc='0.5*sin(2*PI*330*t)*(0.6+0.4*sin(2*PI*2*t))':s=48000:duration=${dur}`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', name]);
-  else ff(['-f', 'lavfi', '-i', `color=c=0x101018:size=640x360:rate=30:duration=${dur}`, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-t', String(dur), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', name]);
-};
-seg('seg1.mp4', 15, false); seg('seg2.mp4', 35, true); seg('seg3.mp4', 15, false); seg('seg4.mp4', 40, true); seg('seg5.mp4', 15, false);
-fs.writeFileSync(path.join(W, 'list.txt'), "file 'seg1.mp4'\nfile 'seg2.mp4'\nfile 'seg3.mp4'\nfile 'seg4.mp4'\nfile 'seg5.mp4'\n");
-ff(['-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', 'test.mp4']);
+   Built in ONE ffmpeg pass (concat FILTER, re-encoded): segment files +
+   stream-copy concat smear the AAC timeline across segment boundaries,
+   which corrupts exactly the ground truth this proof measures. */
+const tone = "aevalsrc='0.5*sin(2*PI*330*t)*(0.6+0.4*sin(2*PI*2*t))':s=48000";
+ff(['-f', 'lavfi', '-i', 'color=c=0x101018:size=640x360:rate=30:duration=15',
+    '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=35',
+    '-f', 'lavfi', '-i', 'color=c=0x101018:size=640x360:rate=30:duration=15',
+    '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=30:duration=40',
+    '-f', 'lavfi', '-i', 'color=c=0x101018:size=640x360:rate=30:duration=15',
+    '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
+    '-f', 'lavfi', '-i', tone,
+    '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
+    '-f', 'lavfi', '-i', tone,
+    '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
+    '-filter_complex',
+    '[0:v][1:v][2:v][3:v][4:v]concat=n=5:v=1:a=0[v];' +
+    '[5:a]atrim=0:15[a0];[6:a]atrim=0:35[a1];[7:a]atrim=0:15[a2];[8:a]atrim=0:40[a3];[9:a]atrim=0:15[a4];' +
+    '[a0][a1][a2][a3][a4]concat=n=5:v=0:a=1[a]',
+    '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-t', '120', 'test.mp4']);
 check('test video generated (120s, loud/moving 15–50s + 65–105s)', fs.statSync(path.join(W, 'test.mp4')).size > 100000);
 
 /* ---------- 2. Serve the repo + shim the CDN ---------- */
@@ -98,7 +109,7 @@ check('upload: editor appears with video metadata', true);
 
 console.log('  … analysing (engine load + audio + motion sampling)');
 await page.click('#analyseBtn');
-await page.waitForFunction(() => document.querySelectorAll('#candidates .cand').length > 0, null, { timeout: 420000 });
+await page.waitForFunction(() => /Found \d+ best moment/.test(document.getElementById('analyseStatus').textContent), null, { timeout: 420000 });
 const cards = await page.$$eval('#candidates .cand', els => els.map(el => el.textContent.replace(/\s+/g, ' ').trim()));
 check('analysis: candidate moments proposed', cards.length >= 2, cards.length + ' cards');
 const parseRange = (txt) => {
