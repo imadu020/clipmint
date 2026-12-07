@@ -3,6 +3,7 @@
 import assert from 'node:assert';
 import * as C from '../assets/js/studio/core.js';
 import * as F from '../assets/js/studio/ffargs.js';
+import * as P from '../assets/js/studio/projects.js';
 
 let pass = 0, fail = 0;
 function test(name, fn) {
@@ -197,6 +198,125 @@ test('args: extractAudioArgs shape', () => {
   const a = F.extractAudioArgs('src.mp4', 'an.wav');
   assert.deepEqual(a.slice(0, 3), ['-i', 'src.mp4', '-vn']);
   assert.ok(a.includes('16000') && a[a.length - 1] === 'an.wav');
+});
+
+/* --- Saved projects (Wave 2): round-trip, validation, file matching --- */
+const NOW = 1730000000000;
+function sampleState() {
+  return {
+    fileName: 'podcast-ep12.mp4', fileSize: 123456789, fileType: 'video/mp4',
+    duration: 600,
+    candidates: [
+      { start: 40, end: 85, score: 0.82, rank: 1 },
+      { start: 200, end: 245, score: 0.71, rank: 2 },
+      { start: 400, end: 430, score: 0.55, rank: 3 }
+    ],
+    selectedRank: 2, start: 200, end: 245,
+    panX: 0.3, panY: 0.7, zoom: 1.5,
+    title: 'My Podcast Episode 12', hook: 'The Moment Everything Changed', hookTouched: true,
+    capMode: 'script', scriptText: 'hello world this is the moment',
+    captions: C.buildCaptions('hello world this is the moment', 200, 245)
+  };
+}
+function memStorage() {
+  const m = new Map();
+  return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) };
+}
+
+test('projects: save → load round-trips the full project state', () => {
+  const st = memStorage();
+  assert.equal(P.saveProject(st, sampleState(), NOW), true);
+  const back = P.loadProject(st, NOW);
+  assert.equal(back.fileName, 'podcast-ep12.mp4');
+  assert.equal(back.fileSize, 123456789);
+  assert.equal(back.savedAt, NOW);
+  assert.equal(back.candidates.length, 3);
+  assert.equal(back.selectedRank, 2);
+  assert.equal(back.start, 200); assert.equal(back.end, 245);
+  assert.equal(back.panX, 0.3); assert.equal(back.panY, 0.7); assert.equal(back.zoom, 1.5);
+  assert.equal(back.title, 'My Podcast Episode 12');
+  assert.equal(back.hook, 'The Moment Everything Changed');
+  assert.equal(back.hookTouched, true);
+  assert.equal(back.capMode, 'script');
+  assert.equal(back.scriptText, 'hello world this is the moment');
+  assert.equal(back.captions.chunks.map(c => c.text).join(' '), 'hello world this is the moment');
+  assert.equal(back.captions.events.length, 6);
+});
+
+test('projects: corrupt / foreign storage data parses to null, never throws', () => {
+  assert.equal(P.parseProject('not json{'), null);
+  assert.equal(P.parseProject(''), null);
+  assert.equal(P.parseProject(null), null);
+  assert.equal(P.parseProject('{"hello":1}'), null);            // no file identity
+  assert.equal(P.parseProject('{"fileName":"x.mp4"}'), null);   // no size
+  const st = memStorage();
+  st.setItem(P.PROJECT_KEY, '###broken###');
+  assert.equal(P.loadProject(st), null);
+  assert.equal(P.loadProject(null), null);
+});
+
+test('projects: out-of-range values are clamped, junk candidates dropped', () => {
+  const p = P.sanitizeProject({
+    fileName: 'a.mp4', fileSize: 10, panX: 5, panY: -2, zoom: 99,
+    candidates: [{ start: 5, end: 5, score: 2, rank: 1 }, { start: -1, end: 9, score: 0.5, rank: 2 }, { start: 3, end: 9, score: 0.5, rank: 3 }, 'junk'],
+    capMode: 'bogus', captions: { nope: true }
+  }, NOW);
+  assert.equal(p.panX, 1); assert.equal(p.panY, 0); assert.equal(p.zoom, 2.5);
+  assert.equal(p.candidates.length, 1);
+  assert.equal(p.candidates[0].start, 3);
+  assert.equal(p.capMode, 'script');
+  assert.equal(p.captions, null);
+});
+
+test('projects: file match needs same name AND size (type when known)', () => {
+  const p = P.sanitizeProject(sampleState(), NOW);
+  assert.equal(P.fileMatchesProject(p, { name: 'podcast-ep12.mp4', size: 123456789, type: 'video/mp4' }), true);
+  assert.equal(P.fileMatchesProject(p, { name: 'podcast-ep12.mp4', size: 999, type: 'video/mp4' }), false);
+  assert.equal(P.fileMatchesProject(p, { name: 'other.mp4', size: 123456789, type: 'video/mp4' }), false);
+  assert.equal(P.fileMatchesProject(p, { name: 'podcast-ep12.mp4', size: 123456789, type: 'video/webm' }), false);
+  assert.equal(P.fileMatchesProject(p, null), false);
+  assert.equal(P.fileMatchesProject(null, { name: 'x', size: 1 }), false);
+});
+
+test('projects: capMode "none" never resurrects stored captions', () => {
+  const s = sampleState(); s.capMode = 'none';
+  const p = P.sanitizeProject(s, NOW);
+  assert.equal(p.capMode, 'none');
+  assert.equal(p.captions, null);
+});
+
+test('projects: clearProject removes the saved project', () => {
+  const st = memStorage();
+  P.saveProject(st, sampleState(), NOW);
+  assert.ok(P.loadProject(st, NOW));
+  P.clearProject(st);
+  assert.equal(P.loadProject(st, NOW), null);
+});
+
+/* --- Export history (Wave 2): real entries only, capped, newest first --- */
+test('history: recordExport prepends, caps at the limit, survives reload', () => {
+  const st = memStorage();
+  let list = [];
+  for (let i = 0; i < P.HISTORY_LIMIT + 5; i++) {
+    list = P.recordExport(st, { at: NOW + i * 1000, fileName: 'v' + i + '.mp4', start: 10, end: 40, sizeBytes: 2000000 + i, hook: 'H' + i, hasCaptions: i % 2 === 0 });
+  }
+  assert.equal(list.length, P.HISTORY_LIMIT);
+  assert.equal(list[0].fileName, 'v' + (P.HISTORY_LIMIT + 4) + '.mp4');
+  assert.equal(list[0].durationSec, 30);
+  assert.equal(list[0].hasCaptions, true);
+  const back = P.loadHistory(st);
+  assert.equal(back.length, P.HISTORY_LIMIT);
+  assert.equal(back[0].at, list[0].at);
+});
+
+test('history: junk entries are dropped; empty storage gives []', () => {
+  assert.deepEqual(P.loadHistory(memStorage()), []);
+  assert.deepEqual(P.parseHistory('nope'), []);
+  assert.deepEqual(P.parseHistory('[{"at":-5},{"fileName":"x"}]'), []);
+  const ok = P.addExportEntry([], { at: NOW, fileName: 'a.mp4', start: 0, end: 30, sizeBytes: 5 });
+  assert.equal(ok.length, 1);
+  assert.equal(ok[0].durationSec, 30);
+  assert.deepEqual(P.addExportEntry([], { at: -1 }), []);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`);

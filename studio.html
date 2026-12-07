@@ -38,6 +38,13 @@
 <p class="fine" id="status">Pick a video to start.</p>
 </section>
 
+<section class="tool" id="resumeSection" hidden><h2>Resume your last project</h2>
+<p id="resumeText"></p>
+<p class="fine">Your project settings save automatically in this browser as you work — free, no sign-up, nothing uploaded. Only the settings are kept on this device; the video file itself is never stored.</p>
+<button class="cta" id="resumeBtn" type="button">Resume — re-select my video</button>
+<button class="cta ghost" id="discardBtn" type="button">Start fresh — discard saved project</button>
+</section>
+
 <section class="tool"><h2>1 · Add your video</h2>
 <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="Choose a video file">
 <strong>Drag &amp; drop your video here</strong>
@@ -109,6 +116,12 @@
 <p class="fine" id="exportStatus"></p>
 <a class="cta" id="dlLink" href="#" download="clipmint-short.mp4" hidden>⬇ Download your Short</a>
 <div class="ad-slot ad-inflow" data-slot="result-bottom"></div>
+</section>
+
+<section class="tool" id="historySection" hidden><h2>Your exports on this device</h2>
+<p class="fine">Every Short you have actually exported here — recorded in this browser only, newest first. Nothing about your exports ever leaves your device.</p>
+<div class="out" id="historyList"></div>
+<button class="cta ghost" id="historyClearBtn" type="button">Clear export history</button>
 </section>
 
 <section><h2>Better than YouTube's clip button</h2>

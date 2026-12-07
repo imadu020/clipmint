@@ -34,6 +34,8 @@ table.cmp th{background:#17171F;color:#fff}
 table.cmp td.us{background:#221a33}
 
 #resultVideo{width:min(320px,86vw);aspect-ratio:9/16;background:#000;border-radius:14px;border:2px solid #7C3AED;display:block;margin:14px 0}
+#resumeSection{border:2px solid #7C3AED}
+#resumeSection .cta,#historySection .cta{margin:8px 8px 0 0}
 .ad-inflow{margin:14px 0}
 .ad-inflow:empty{display:none}
 .followfb{background:#17171F;border:2px solid #7C3AED;border-radius:14px;padding:24px;margin:26px 0;text-align:center}

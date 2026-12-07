@@ -172,6 +172,61 @@ check('output: hook/captions visibly burned in at t=1s (frame differs from clean
 
 check('zero page errors across the whole run', errors.length === 0, errors.join(' | '));
 
+/* ---------- 4b. Wave 2: saved project + export history ----------
+   The export above was a REAL export, so localStorage must now hold a
+   project (auto-saved while working) and one history entry. Reloading
+   must offer "Resume your last project"; re-selecting the same file
+   must restore moments/selection/sliders/crop/hook/script/captions,
+   and re-selecting a DIFFERENT file must be refused honestly. */
+const savedProj = await page.evaluate(() => JSON.parse(localStorage.getItem('clipmint.project.v1') || 'null'));
+check('save: project auto-saved while working', !!savedProj && savedProj.fileName === 'test.mp4', savedProj && savedProj.fileName);
+check('save: candidates + selection + hook + script + captions persisted',
+  !!savedProj && savedProj.candidates.length >= 2 && savedProj.selectedRank >= 1 &&
+  savedProj.hook.length > 3 && savedProj.scriptText.includes('loudest') &&
+  !!savedProj.captions && savedProj.captions.events.length >= 6,
+  savedProj && ('rank ' + savedProj.selectedRank + ', caps ' + (savedProj.captions ? savedProj.captions.events.length : 0)));
+const hist = await page.evaluate(() => JSON.parse(localStorage.getItem('clipmint.exports.v1') || '[]'));
+check('history: the real export was recorded (file, range, size)', hist.length === 1 && hist[0].fileName === 'test.mp4' && hist[0].sizeBytes > 100000 && Math.abs(hist[0].durationSec - pick.len) <= 1.5, JSON.stringify(hist[0] || null).slice(0, 140));
+const histShown = await page.evaluate(() => !document.getElementById('historySection').hidden && document.querySelectorAll('#historyList .capline').length === 1);
+check('history: shown on the page, newest first', histShown);
+
+await page.reload({ waitUntil: 'networkidle' });
+await page.waitForTimeout(600);
+const resumeOffered = await page.evaluate(() => !document.getElementById('resumeSection').hidden && document.getElementById('resumeText').textContent.includes('test.mp4'));
+check('resume: return visit offers "Resume your last project" for the saved file', resumeOffered);
+const histKept = await page.evaluate(() => !document.getElementById('historySection').hidden);
+check('history: still there after reload', histKept);
+
+/* Mismatch first: picking a different file for resume is refused. */
+ff(['-f', 'lavfi', '-i', 'color=c=0x202020:size=320x240:rate=10:duration=2', '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', 'other.mp4']);
+const fcPromise1 = page.waitForEvent('filechooser');
+await page.click('#resumeBtn');
+(await fcPromise1).setFiles(path.join(W, 'other.mp4'));
+await page.waitForTimeout(400);
+const mismatchMsg = await page.evaluate(() => document.getElementById('status').textContent);
+check('resume: a different file is refused with an honest explanation', /not the saved video/.test(mismatchMsg), mismatchMsg.slice(0, 90));
+
+/* Now the real resume: same file → everything comes back. */
+const fcPromise2 = page.waitForEvent('filechooser');
+await page.click('#resumeBtn');
+(await fcPromise2).setFiles(path.join(W, 'test.mp4'));
+await page.waitForFunction(() => /Project resumed/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+const restored = await page.evaluate(() => ({
+  title: document.getElementById('titleInput').value,
+  hook: document.getElementById('hookInput').value,
+  script: document.getElementById('scriptText').value,
+  start: +document.getElementById('startRange').value,
+  end: +document.getElementById('endRange').value,
+  panX: +document.getElementById('panX').value,
+  cards: document.querySelectorAll('#candidates .cand').length,
+  sel: document.querySelectorAll('#candidates .cand.sel').length,
+  capLines: document.querySelectorAll('#capList .capline').length
+}));
+check('resume: title + hook + script restored', restored.title === 'The Loudest Moment Wins Every Time' && restored.hook.length > 3 && restored.script.includes('loudest'), JSON.stringify(restored).slice(0, 160));
+check('resume: moment range restored (±0.2s)', Math.abs(restored.start - pick.start) <= 0.2 && Math.abs(restored.end - pick.end) <= 0.2, restored.start + '→' + restored.end + ' vs ' + pick.start + '→' + pick.end);
+check('resume: candidates + selection + caption lines restored', restored.cards >= 2 && restored.sel === 1 && restored.capLines >= 2, JSON.stringify(restored).slice(0, 160));
+check('zero page errors after save/resume run', errors.length === 0, errors.join(' | '));
+
 /* ---------- 5. Homepage (Studio-first) loads clean ---------- */
 const home = await browser.newPage();
 const homeErrors = [];

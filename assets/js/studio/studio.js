@@ -6,6 +6,7 @@ import { clamp, round3, fmtTime, fmtClock, escapeHtml, pickMoments, buildCaption
 import { shortArgs } from './ffargs.js';
 import * as ffw from './ffwrap.js';
 import { analyseVideo, grabFrame } from './analysis.js';
+import * as P from './projects.js';
 
 const $ = (id) => document.getElementById(id);
 const els = {};
@@ -13,14 +14,15 @@ const els = {};
  'editorSection', 'stage', 'preview', 'capOverlay', 'hookOverlay', 'playBtn', 'startRange', 'endRange',
  'startRead', 'endRead', 'durRead', 'panX', 'panY', 'zoom', 'titleInput', 'hookInput',
  'scriptText', 'scriptBtn', 'speechBtn', 'speechNote', 'capList', 'capStatus',
- 'exportBtn', 'exportBar', 'exportStatus', 'dlLink', 'thumbBtn', 'status', 'resultVideo']
+ 'exportBtn', 'exportBar', 'exportStatus', 'dlLink', 'thumbBtn', 'status', 'resultVideo',
+ 'resumeSection', 'resumeText', 'resumeBtn', 'discardBtn', 'historySection', 'historyList', 'historyClearBtn']
   .forEach(id => { els[id] = $(id); });
 
 const S = {
   file: null, url: null, srcName: 'src.mp4', srcWritten: false,
   meta: { duration: 0, vw: 0, vh: 0 },
   analysis: null, candidates: [],
-  start: 0, end: 0, panX: 0.5, panY: 0.5, zoom: 1,
+  start: 0, end: 0, panX: 0.5, panY: 0.5, zoom: 1, selectedRank: 0,
   captions: null, capMode: 'script',
   speech: null, exporting: false
 };
@@ -29,6 +31,121 @@ function status(msg) { if (els.status) els.status.textContent = msg; }
 function setBar(bar, frac) { if (bar) bar.style.width = Math.round(clamp(frac, 0, 1) * 100) + '%'; }
 function crop() { return cropGeometry(S.meta.vw || 16, S.meta.vh || 9, S.panX, S.panY, S.zoom); }
 
+/* ---------------- Saved projects + export history (Wave 2) ----------------
+   Project SETTINGS auto-save to this browser's localStorage as the
+   visitor works (projects.js). The video file itself is NEVER stored —
+   it never leaves the device, and a browser cannot reliably hand a File
+   back across sessions. On return we offer "Resume your last project":
+   the visitor re-selects the same file (matched by name + size + type)
+   and every saved setting — moments, selection, sliders, crop, captions,
+   hook — is applied to it. */
+const store = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+let savedProject = P.loadProject(store);
+let pendingRestore = null;   // saved project waiting for its file to be re-selected
+let saveTimer = null;
+
+function snapshotProject() {
+  if (!S.file) return null;
+  const sel = document.querySelector('.cand.sel h3');
+  const m = sel && sel.textContent.match(/#(\d+)/);
+  return {
+    fileName: S.file.name, fileSize: S.file.size, fileType: S.file.type || '',
+    duration: S.meta.duration || 0,
+    candidates: S.candidates, selectedRank: m ? +m[1] : (S.selectedRank || 0),
+    start: S.start, end: S.end, panX: S.panX, panY: S.panY, zoom: S.zoom,
+    title: els.titleInput.value, hook: els.hookInput.value,
+    hookTouched: els.hookInput.dataset.touched === '1',
+    capMode: S.capMode, scriptText: els.scriptText.value,
+    captions: S.capMode === 'none' ? null : S.captions
+  };
+}
+function saveNow() {
+  const snap = snapshotProject();
+  if (!snap) return;
+  if (P.saveProject(store, snap)) savedProject = P.loadProject(store);
+}
+function scheduleSave() {
+  if (!S.file) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 350);
+}
+
+function fmtWhen(ts) {
+  try { return new Date(ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); }
+  catch (e) { return new Date(ts).toISOString(); }
+}
+
+function renderHistory() {
+  const list = P.loadHistory(store);
+  if (!els.historySection) return;
+  els.historySection.hidden = list.length === 0;
+  els.historyList.innerHTML = list.map(e =>
+    `<div class="capline"><span>${escapeHtml(fmtWhen(e.at))}</span><span>${escapeHtml(e.fileName)} — ${fmtTime(e.start)} → ${fmtTime(e.end)} · ${e.durationSec}s · ${(e.sizeBytes / 1048576).toFixed(1)} MB · 720×1280 MP4${e.hasCaptions ? ' · captions' : ''}${e.hook ? ` · “${escapeHtml(e.hook)}”` : ''}</span></div>`).join('');
+}
+
+function renderResume() {
+  if (!els.resumeSection) return;
+  savedProject = P.loadProject(store);
+  if (!savedProject) { els.resumeSection.hidden = true; return; }
+  const p = savedProject;
+  const bits = [`<strong>${escapeHtml(p.fileName)}</strong> (${(p.fileSize / 1048576).toFixed(1)} MB)`];
+  bits.push(`saved ${escapeHtml(fmtWhen(p.savedAt))}`);
+  if (p.candidates.length) bits.push(`${p.candidates.length} best moment${p.candidates.length > 1 ? 's' : ''} found`);
+  if (p.end > p.start) bits.push(`clip ${fmtTime(p.start)} → ${fmtTime(p.end)}`);
+  if (p.hook) bits.push(`hook “${escapeHtml(p.hook)}”`);
+  els.resumeText.innerHTML = bits.join(' · ') +
+    '<br>Your video never leaves your device, so the file itself is not stored here — re-select the same video and ClipMint puts back your moments, crop, captions and hook title, free as always.';
+  els.resumeSection.hidden = false;
+}
+
+if (els.resumeBtn) els.resumeBtn.addEventListener('click', () => {
+  if (!savedProject) return;
+  pendingRestore = savedProject;
+  status('Re-select the same video file to resume — your saved moments, crop, captions and hook will be put back.');
+  els.fileInput.click();
+});
+if (els.discardBtn) els.discardBtn.addEventListener('click', () => {
+  P.clearProject(store);
+  savedProject = null; pendingRestore = null;
+  renderResume();
+  status('Saved project discarded. Nothing was ever uploaded — it only ever lived in this browser.');
+});
+if (els.historyClearBtn) els.historyClearBtn.addEventListener('click', () => {
+  P.clearHistory(store);
+  renderHistory();
+});
+
+/* Apply a saved project to the freshly re-selected file. Called from
+   onFile once metadata is in, only after fileMatchesProject passed. */
+async function applyProject(p) {
+  S.candidates = p.candidates.map(c => ({ ...c }));
+  S.selectedRank = p.selectedRank || 0;
+  S.start = p.start > 0 ? p.start : S.start;
+  S.end = p.end > S.start ? Math.min(p.end, S.meta.duration || p.end) : S.end;
+  S.panX = p.panX; S.panY = p.panY; S.zoom = p.zoom;
+  els.panX.value = p.panX; els.panY.value = p.panY; els.zoom.value = p.zoom;
+  els.titleInput.value = p.title;
+  els.hookInput.value = p.hook;
+  if (p.hookTouched) els.hookInput.dataset.touched = '1'; else delete els.hookInput.dataset.touched;
+  els.scriptText.value = p.scriptText;
+  S.capMode = p.capMode;
+  document.querySelectorAll('input[name="capmode"]').forEach(r => { r.checked = r.value === p.capMode; });
+  $('scriptBox').hidden = p.capMode !== 'script';
+  $('speechBox').hidden = p.capMode !== 'speech';
+  S.captions = p.capMode === 'none' ? null : p.captions;
+  if (S.candidates.length) {
+    await renderCandidates();
+    if (S.selectedRank) {
+      const card = els.candidates.children[S.selectedRank - 1];
+      if (card) card.classList.add('sel');
+    }
+  }
+  renderCapList();
+  syncEditor(true);
+  applyCropPreview();
+  status('Project resumed — your moments, crop, captions and hook are back. The video itself never left this device.');
+}
+
 /* ---------------- Upload ---------------- */
 function onFile(file) {
   if (!file) return;
@@ -36,13 +153,30 @@ function onFile(file) {
     status('That does not look like a video file. Please pick an MP4, WebM/WebM or MOV video.');
     return;
   }
+  /* Resume gate: a saved project only ever applies to ITS file (name +
+     size + type). A resume pick that does not match is refused with an
+     explanation — saved timings/crop must never land on the wrong video.
+     A plain pick of the same file auto-resumes; a plain pick of a
+     different file starts a new project and replaces the saved one. */
+  let restore = null;
+  if (pendingRestore) {
+    if (P.fileMatchesProject(pendingRestore, file)) { restore = pendingRestore; }
+    else {
+      status(`That is not the saved video — the saved project belongs to ${pendingRestore.fileName} (${(pendingRestore.fileSize / 1048576).toFixed(1)} MB). Re-select that file to resume, or discard the saved project to start fresh.`);
+      return;
+    }
+    pendingRestore = null;
+  } else if (savedProject) {
+    if (P.fileMatchesProject(savedProject, file)) restore = savedProject;
+    else { P.clearProject(store); savedProject = null; renderResume(); }
+  }
   if (S.url) URL.revokeObjectURL(S.url);
   if (S.srcWritten) { ffw.deleteFile(S.srcName); S.srcWritten = false; }
   S.file = file;
   S.url = URL.createObjectURL(file);
   const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
   S.srcName = 'src.' + (ext && ext.length <= 4 ? ext : 'mp4');
-  S.analysis = null; S.candidates = []; S.captions = null;
+  S.analysis = null; S.candidates = []; S.captions = null; S.selectedRank = 0;
   els.capList.innerHTML = ''; els.candidates.innerHTML = '';
   els.candSection.hidden = true;
   const mb = (file.size / 1048576).toFixed(1);
@@ -58,6 +192,8 @@ function onFile(file) {
     els.analyseBtn.disabled = false;
     status(`Video loaded: ${fmtClock(S.meta.duration)} long, ${S.meta.vw}×${S.meta.vh}. Now find your best moments — or trim manually below.`);
     applyCropPreview();
+    if (restore) { applyProject(restore).then(() => saveNow()); }
+    else saveNow();
   };
   v.onerror = () => status('This browser could not read that video. Try an MP4 (H.264) file.');
 }
@@ -89,6 +225,7 @@ els.analyseBtn.addEventListener('click', async () => {
       ? `Found ${S.candidates.length} best moment${S.candidates.length > 1 ? 's' : ''} — pick one, then fine-tune it below.`
       : 'No moments found — trim manually with the sliders below.';
     status('Analysis done. Your video never left this device.');
+    saveNow();
   } catch (e) {
     els.analyseStatus.textContent = 'Analysis failed: ' + e.message + ' You can still trim manually below.';
   } finally { els.analyseBtn.disabled = false; }
@@ -109,10 +246,11 @@ async function renderCandidates() {
       <p class="fine">Moment score ${Math.round(c.score * 100)}/100</p>
       <button class="cta small" type="button">Use this moment</button>`;
     card.querySelector('button').addEventListener('click', () => {
-      S.start = c.start; S.end = c.end;
+      S.start = c.start; S.end = c.end; S.selectedRank = c.rank;
       document.querySelectorAll('.cand').forEach(x => x.classList.remove('sel'));
       card.classList.add('sel');
       syncEditor(true);
+      saveNow();
       status(`Moment #${c.rank} loaded in the editor — fine-tune, add captions, export.`);
     });
     els.candidates.appendChild(card);
@@ -138,6 +276,7 @@ function syncEditor(seek) {
   els.durRead.textContent = `${(S.end - S.start).toFixed(1)}s` + (S.end - S.start > 60 ? ' — over 60s: fine for Reels/TikTok; YouTube Shorts allows up to 3 minutes now, classic Shorts were 60s.' : '');
   if (seek) { els.preview.currentTime = S.start; }
   refreshOverlays();
+  scheduleSave();
   if (S.captions) els.capStatus.textContent = 'Range changed — re-time your captions so they match the new start/end.';
 }
 els.startRange.addEventListener('input', e => { S.start = Math.min(+e.target.value, S.end - 1); syncEditor(false); });
@@ -153,15 +292,17 @@ function applyCropPreview() {
   v.style.left = (-(g.x / g.w) * 100) + '%';
   v.style.top = (-(g.y / g.h) * 100) + '%';
 }
-els.panX.addEventListener('input', e => { S.panX = +e.target.value; applyCropPreview(); });
-els.panY.addEventListener('input', e => { S.panY = +e.target.value; applyCropPreview(); });
-els.zoom.addEventListener('input', e => { S.zoom = +e.target.value; applyCropPreview(); });
+els.panX.addEventListener('input', e => { S.panX = +e.target.value; applyCropPreview(); scheduleSave(); });
+els.panY.addEventListener('input', e => { S.panY = +e.target.value; applyCropPreview(); scheduleSave(); });
+els.zoom.addEventListener('input', e => { S.zoom = +e.target.value; applyCropPreview(); scheduleSave(); });
 
 els.titleInput.addEventListener('input', e => {
   if (!els.hookInput.dataset.touched) els.hookInput.value = hookFromTitle(e.target.value);
   refreshOverlays();
+  scheduleSave();
 });
-els.hookInput.addEventListener('input', e => { els.hookInput.dataset.touched = '1'; refreshOverlays(); });
+els.hookInput.addEventListener('input', e => { els.hookInput.dataset.touched = '1'; refreshOverlays(); scheduleSave(); });
+els.scriptText.addEventListener('input', () => scheduleSave());
 
 els.playBtn.addEventListener('click', () => {
   const v = els.preview;
@@ -204,6 +345,7 @@ document.querySelectorAll('input[name="capmode"]').forEach(r => r.addEventListen
   $('scriptBox').hidden = S.capMode !== 'script';
   $('speechBox').hidden = S.capMode !== 'speech';
   if (S.capMode === 'none') { S.captions = null; renderCapList(); refreshOverlays(); }
+  scheduleSave();
 }));
 
 els.scriptBtn.addEventListener('click', () => {
@@ -212,6 +354,7 @@ els.scriptBtn.addEventListener('click', () => {
   S.captions = buildCaptions(text, S.start, S.end);
   els.capStatus.textContent = `${S.captions.chunks.length} caption lines timed across your moment. Play the preview to check them.`;
   renderCapList(); refreshOverlays();
+  saveNow();
 });
 
 function renderCapList() {
@@ -275,6 +418,7 @@ els.speechBtn.addEventListener('click', () => {
       S.captions = buildCaptionsFromPhrases(phrases);
       els.capStatus.textContent = `${S.captions.chunks.length} caption lines from speech. Timings are estimates — check them in the preview.`;
       renderCapList(); refreshOverlays();
+      saveNow();
     } else {
       els.capStatus.textContent = 'No speech was recognised. Check the volume is up and the mic is allowed — or paste the script instead.';
     }
@@ -419,6 +563,14 @@ els.exportBtn.addEventListener('click', async () => {
     els.dlLink.hidden = false;
     els.dlLink.click();
     setP(1, `Done — your Short (${(blob.size / 1048576).toFixed(1)} MB, 720×1280) is downloading. It was made entirely on this device.`);
+    /* Export history: recorded ONLY here, after a real render finished
+       on this device — never pre-filled, never from a server. */
+    P.recordExport(store, {
+      at: Date.now(), fileName: S.file.name, start: S.start, end: S.end,
+      sizeBytes: blob.size, hook: els.hookInput.value.trim(),
+      hasCaptions: !!(S.captions && S.captions.events.length)
+    });
+    renderHistory();
   } catch (e) {
     ffw.setProgress(null);
     setP(0, 'Export failed: ' + e.message);
@@ -442,3 +594,8 @@ els.thumbBtn.addEventListener('click', async () => {
     status('Thumbnail saved — the exact frame and crop from your preview.');
   } catch (e) { status('Thumbnail failed: ' + e.message); }
 });
+
+/* On load: offer to resume the saved project (if any) and show the
+   export history recorded on this device. */
+renderResume();
+renderHistory();
