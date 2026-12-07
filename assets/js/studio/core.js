@@ -250,19 +250,24 @@ const ASS_VIOLET = '&H00ED3A7C'; // #7C3AED in AABBGGRR
 const ASS_WHITE = '&H00FFFFFF';
 export function captionsToAss(captions, style = {}) {
   const size = style.size || 46;
+  const alignment = [1, 2, 3, 4, 5, 6, 7, 8, 9].includes(style.alignment) ? style.alignment : 2;
+  const marginV = Math.max(0, Math.round(style.marginV != null ? style.marginV : 170));
+  const highlight = style.highlight !== false;
   const assT = (t) => {
     const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = (t % 60);
     return `${h}:${String(m).padStart(2, '0')}:${s.toFixed(2).padStart(5, '0')}`;
   };
-  let out = `[Script Info]\nScriptType: v4.00+\nPlayResX: 720\nPlayResY: 1280\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: CM,Arial,${size},${ASS_WHITE},&H000000FF,&H00000000,&H7D000000,-1,0,0,0,100,100,0,0,3,1.5,0,2,30,30,170,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
+  let out = `[Script Info]\nScriptType: v4.00+\nPlayResX: 720\nPlayResY: 1280\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: CM,Arial,${size},${ASS_WHITE},&H000000FF,&H00000000,&H7D000000,-1,0,0,0,100,100,0,0,3,1.5,0,${alignment},30,30,${marginV},1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
   for (const ev of captions.events) {
     const chunk = captions.chunks[ev.chunk];
     if (!chunk) continue;
     const relStart = Math.max(0, ev.start - (captions.offset || 0));
     const relEnd = Math.max(relStart + 0.05, ev.end - (captions.offset || 0));
-    const text = chunk.words.map((tw, i) =>
-      i === ev.wordIndex ? `{\\1c${ASS_VIOLET}}${assEscape(tw.w)}{\\1c${ASS_WHITE}}` : assEscape(tw.w)
-    ).join(' ');
+    const text = highlight
+      ? chunk.words.map((tw, i) =>
+          i === ev.wordIndex ? `{\\1c${ASS_VIOLET}}${assEscape(tw.w)}{\\1c${ASS_WHITE}}` : assEscape(tw.w)
+        ).join(' ')
+      : assEscape(chunk.text);
     out += `Dialogue: 0,${assT(relStart)},${assT(relEnd)},CM,,0,0,0,,${text}\n`;
   }
   return out;

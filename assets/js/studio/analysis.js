@@ -4,6 +4,7 @@
    regions. Motion + scene changes: frames sampled on a tiny canvas from
    the local object URL. The video file never leaves the device. */
 import { loudnessWindows, silentRegions, sceneChanges } from './core.js';
+import { waveformPeaks } from './beyond.js';
 import * as ffw from './ffwrap.js';
 import { extractAudioArgs } from './ffargs.js';
 
@@ -82,6 +83,24 @@ export async function grabFrame(url, t, g, outW = 216, outH = 384) {
     ctx.drawImage(video, g.x, g.y, g.w, g.h, 0, 0, outW, outH);
     return canvas;
   } finally { video.removeAttribute('src'); video.load(); }
+}
+
+/* Waveform + silence map straight from the picked file (Wave A).
+   Decodes the file's audio with WebAudio — no FFmpeg, no upload — and
+   returns per-bucket peaks plus the silent spans, or null when the
+   browser cannot decode the audio (no audio track, unsupported codec).
+   The caller hides the strip on null: no fake waveform, ever. */
+export async function decodeFileWaveform(file, buckets = 240) {
+  try {
+    const pcmInfo = await decodePcm(await file.arrayBuffer());
+    if (!pcmInfo.pcm || !pcmInfo.pcm.length) return null;
+    const windows = loudnessWindows(pcmInfo.pcm, pcmInfo.sampleRate, 0.05);
+    return {
+      peaks: waveformPeaks(pcmInfo.pcm, buckets),
+      silences: silentRegions(windows, -45, 0.35),
+      duration: pcmInfo.duration
+    };
+  } catch (e) { return null; }
 }
 
 /* Full analysis for one uploaded file.

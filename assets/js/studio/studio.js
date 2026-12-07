@@ -5,8 +5,9 @@
 import { clamp, round3, fmtTime, fmtClock, escapeHtml, pickMoments, buildCaptions, buildCaptionsFromPhrases, captionsToAss, cropGeometry, hookFromTitle } from './core.js';
 import { shortArgs } from './ffargs.js';
 import * as ffw from './ffwrap.js';
-import { analyseVideo, grabFrame } from './analysis.js';
+import { analyseVideo, grabFrame, decodeFileWaveform } from './analysis.js';
 import * as P from './projects.js';
+import * as B from './beyond.js';
 
 const $ = (id) => document.getElementById(id);
 const els = {};
@@ -15,7 +16,9 @@ const els = {};
  'startRead', 'endRead', 'durRead', 'panX', 'panY', 'zoom', 'titleInput', 'hookInput',
  'scriptText', 'scriptBtn', 'speechBtn', 'speechNote', 'capList', 'capStatus',
  'exportBtn', 'exportBar', 'exportStatus', 'dlLink', 'thumbBtn', 'status', 'resultVideo',
- 'resumeSection', 'resumeText', 'resumeBtn', 'discardBtn', 'historySection', 'historyList', 'historyClearBtn']
+ 'resumeSection', 'resumeText', 'resumeBtn', 'discardBtn', 'historySection', 'historyList', 'historyClearBtn',
+ 'bundleExportBtn', 'bundleImportBtn', 'bundleInput', 'bundleStatus',
+ 'waveSection', 'waveCanvas', 'waveStatus', 'capStyle', 'batchBtn', 'batchStatus']
   .forEach(id => { els[id] = $(id); });
 
 const S = {
@@ -23,7 +26,8 @@ const S = {
   meta: { duration: 0, vw: 0, vh: 0 },
   analysis: null, candidates: [],
   start: 0, end: 0, panX: 0.5, panY: 0.5, zoom: 1, selectedRank: 0,
-  captions: null, capMode: 'script',
+  captions: null, capMode: 'script', capStyle: B.DEFAULT_PRESET_ID,
+  wave: null,
   speech: null, exporting: false
 };
 
@@ -55,7 +59,7 @@ function snapshotProject() {
     start: S.start, end: S.end, panX: S.panX, panY: S.panY, zoom: S.zoom,
     title: els.titleInput.value, hook: els.hookInput.value,
     hookTouched: els.hookInput.dataset.touched === '1',
-    capMode: S.capMode, scriptText: els.scriptText.value,
+    capMode: S.capMode, capStyle: S.capStyle, scriptText: els.scriptText.value,
     captions: S.capMode === 'none' ? null : S.captions
   };
 }
@@ -133,6 +137,9 @@ async function applyProject(p) {
   $('scriptBox').hidden = p.capMode !== 'script';
   $('speechBox').hidden = p.capMode !== 'speech';
   S.captions = p.capMode === 'none' ? null : p.captions;
+  S.capStyle = B.getCaptionPreset(p.capStyle).id;
+  if (els.capStyle) els.capStyle.value = S.capStyle;
+  applyCapPreset();
   if (S.candidates.length) {
     await renderCandidates();
     if (S.selectedRank) {
@@ -177,6 +184,9 @@ function onFile(file) {
   const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
   S.srcName = 'src.' + (ext && ext.length <= 4 ? ext : 'mp4');
   S.analysis = null; S.candidates = []; S.captions = null; S.selectedRank = 0;
+  S.wave = null;
+  if (els.waveSection) els.waveSection.hidden = true;
+  if (els.bundleExportBtn) els.bundleExportBtn.disabled = false;
   els.capList.innerHTML = ''; els.candidates.innerHTML = '';
   els.candSection.hidden = true;
   const mb = (file.size / 1048576).toFixed(1);
@@ -194,6 +204,16 @@ function onFile(file) {
     applyCropPreview();
     if (restore) { applyProject(restore).then(() => saveNow()); }
     else saveNow();
+    /* Silence map (Wave A): decode the file's audio on-device and draw
+       the waveform with silent spans shaded. If the browser cannot
+       decode it (no audio track / codec), the strip simply never
+       appears — no fake waveform. */
+    decodeFileWaveform(file).then(w => {
+      if (S.file !== file || !w) return;
+      S.wave = w;
+      if (els.waveSection) els.waveSection.hidden = false;
+      drawWave();
+    });
   };
   v.onerror = () => status('This browser could not read that video. Try an MP4 (H.264) file.');
 }
@@ -276,6 +296,7 @@ function syncEditor(seek) {
   els.durRead.textContent = `${(S.end - S.start).toFixed(1)}s` + (S.end - S.start > 60 ? ' — over 60s: fine for Reels/TikTok; YouTube Shorts allows up to 3 minutes now, classic Shorts were 60s.' : '');
   if (seek) { els.preview.currentTime = S.start; }
   refreshOverlays();
+  drawWave();
   scheduleSave();
   if (S.captions) els.capStatus.textContent = 'Range changed — re-time your captions so they match the new start/end.';
 }
@@ -332,7 +353,8 @@ function refreshOverlays() {
     const ev = S.captions.events.find(e => t >= e.start && t < e.end);
     if (ev) {
       const chunk = S.captions.chunks[ev.chunk];
-      html = chunk.words.map((w, i) => i === ev.wordIndex ? `<span class="on">${escapeHtml(w.w)}</span>` : escapeHtml(w.w)).join(' ');
+      const hl = B.getCaptionPreset(S.capStyle).highlight;
+      html = chunk.words.map((w, i) => hl && i === ev.wordIndex ? `<span class="on">${escapeHtml(w.w)}</span>` : escapeHtml(w.w)).join(' ');
     }
   }
   els.capOverlay.innerHTML = html;
@@ -426,6 +448,111 @@ els.speechBtn.addEventListener('click', () => {
   try { rec.start(); } catch (e) { els.capStatus.textContent = 'Could not start speech recognition: ' + e.message; S.speech = null; }
 });
 
+/* ---------------- Wave A: silence map, project bundle, caption styles ----------------
+   Silence map: peaks + silent spans decoded from the visitor's own
+   file by WebAudio (analysis.decodeFileWaveform). Clicking a shaded
+   span trims the selected moment's edge to the silence boundary —
+   only an edge; a span in the middle changes nothing and we say so. */
+function drawWave() {
+  if (!S.wave || !els.waveCanvas) return;
+  const cv = els.waveCanvas, ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const dur = S.wave.duration || S.meta.duration || 1;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(233,236,255,0.15)';
+  for (const r of S.wave.silences) {
+    const x = r.start / dur * W, w = Math.max(2, (r.end - r.start) / dur * W);
+    ctx.fillRect(x, 0, w, H);
+  }
+  ctx.fillStyle = '#7C3AED';
+  const peaks = S.wave.peaks, bw = W / peaks.length;
+  peaks.forEach((p, i) => {
+    const h = Math.max(1, p * (H - 8));
+    ctx.fillRect(i * bw + 0.5, (H - h) / 2, Math.max(1, bw - 1), h);
+  });
+  if (S.end > S.start && S.meta.duration) {
+    ctx.strokeStyle = '#A78BFA'; ctx.lineWidth = 2;
+    const x = S.start / dur * W, w = (S.end - S.start) / dur * W;
+    ctx.strokeRect(x, 1, w, H - 2);
+  }
+}
+
+if (els.waveCanvas) els.waveCanvas.addEventListener('click', e => {
+  if (!S.wave) return;
+  const rect = els.waveCanvas.getBoundingClientRect();
+  const dur = S.wave.duration || S.meta.duration || 0;
+  if (!dur || !rect.width) return;
+  const t = (e.clientX - rect.left) / rect.width * dur;
+  const span = B.silenceAt(S.wave.silences, t);
+  if (!span) {
+    els.waveStatus.textContent = 'That spot is not silent — click a shaded span that touches the start or end of your selected moment to trim the dead air off that edge.';
+    return;
+  }
+  const tr = B.silenceTrim(S.wave.silences, S.start, S.end);
+  if (!tr.changed) {
+    els.waveStatus.textContent = `That silence (${fmtTime(span.start)} → ${fmtTime(span.end)}) does not touch the start or end of your selected moment (${fmtTime(S.start)} → ${fmtTime(S.end)}), so there is no edge to trim to it. Only silence at an edge can be trimmed.`;
+    return;
+  }
+  S.start = tr.start; S.end = tr.end;
+  syncEditor(true);
+  saveNow();
+  els.waveStatus.textContent = `Trimmed to the silence boundary — your moment is now ${fmtTime(S.start)} → ${fmtTime(S.end)}.`;
+  status('Moment trimmed using the silence map.');
+});
+
+/* Project bundle: export downloads the full studio state as one .json
+   file; import reads it back and then follows the SAME re-link rule as
+   a saved project — the visitor re-picks the video and it must match
+   name + size + type (fileMatchesProject), or it is refused honestly. */
+if (els.bundleExportBtn) els.bundleExportBtn.addEventListener('click', () => {
+  const snap = snapshotProject();
+  const json = snap && P.exportBundle(snap);
+  if (!json) { els.bundleStatus.textContent = 'Add a video first — a project file holds the settings for one video.'; return; }
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'clipmint-project.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  els.bundleStatus.textContent = 'Project file downloaded — moments, selection, crop, captions, hook and caption style. The video is not in it (it never leaves this device); whoever opens it re-selects the same video.';
+});
+if (els.bundleImportBtn) els.bundleImportBtn.addEventListener('click', () => els.bundleInput.click());
+if (els.bundleInput) els.bundleInput.addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const project = P.parseBundle(await f.text().catch(() => ''));
+  if (!project) {
+    els.bundleStatus.textContent = 'That is not a ClipMint project file — nothing was imported. Export a project from ClipMint Studio to get the right file.';
+    return;
+  }
+  P.saveProject(store, project);
+  savedProject = P.loadProject(store);
+  pendingRestore = project;
+  renderResume();
+  els.bundleStatus.textContent = `Project imported for ${project.fileName} — now re-select that exact video and your moments, crop, captions and hook will be put back.`;
+  status('Project file imported. Re-select the same video to finish.');
+  els.fileInput.click();
+});
+
+/* Caption style presets: one choice drives the preview overlay, the
+   libass burn-in and the PNG fallback alike, and is saved with the
+   project. */
+function applyCapPreset() {
+  if (!els.capOverlay) return;
+  const p = B.getCaptionPreset(S.capStyle);
+  els.capOverlay.classList.toggle('pos-top', p.previewPos === 'top');
+  els.capOverlay.classList.toggle('pos-centre', p.previewPos === 'centre');
+  els.capOverlay.style.fontSize = Math.round(19 * p.previewScale) + 'px';
+}
+if (els.capStyle) els.capStyle.addEventListener('change', e => {
+  S.capStyle = B.getCaptionPreset(e.target.value).id;
+  applyCapPreset();
+  refreshOverlays();
+  scheduleSave();
+});
+applyCapPreset();
+
 /* ---------------- Export ---------------- */
 function wrapWords(ctx, text, maxW) {
   const words = String(text).split(/\s+/).filter(Boolean);
@@ -461,11 +588,13 @@ function hookPng(hook) {
 }
 
 /* Caption PNG (fallback when the engine has no libass): full frame, the
-   chunk drawn word-by-word style at the bottom with the active word in
-   violet — same look as the preview overlay. */
-function captionPng(chunk, activeIdx) {
+   chunk drawn in the chosen preset's size and position, with the active
+   word in violet when the preset highlights — same look as the preview
+   overlay. */
+function captionPng(chunk, activeIdx, preset) {
+  const p = preset || B.getCaptionPreset(S.capStyle);
   return canvasPng((ctx, W, H) => {
-    const fs = 46;
+    const fs = p.size;
     ctx.font = `700 ${fs}px Arial, sans-serif`;
     // Lay words out into ≤2 centred lines, keeping per-word widths.
     const spaceW = ctx.measureText(' ').width;
@@ -478,7 +607,9 @@ function captionPng(chunk, activeIdx) {
       lineW += (lineW > 0 ? spaceW : 0) + ww;
     });
     const lh = fs * 1.3, blockH = lines.length * lh + 26;
-    const y0 = H - 170 - blockH;
+    const y0 = p.previewPos === 'top' ? p.marginV
+      : p.previewPos === 'centre' ? (H - blockH) / 2
+      : H - p.marginV - blockH;
     const maxW = Math.max(...lines.map(l => l.reduce((a, x) => a + x.ww, 0) + spaceW * (l.length - 1)));
     ctx.fillStyle = 'rgba(0,0,0,0.62)';
     ctx.beginPath(); ctx.roundRect(W / 2 - maxW / 2 - 22, y0, maxW + 44, blockH, 16); ctx.fill();
@@ -488,7 +619,7 @@ function captionPng(chunk, activeIdx) {
       const y = y0 + 13 + lh * (li + 0.5);
       ctx.textBaseline = 'middle';
       for (const part of line) {
-        ctx.fillStyle = part.i === activeIdx ? '#A78BFA' : '#FFFFFF';
+        ctx.fillStyle = p.highlight && part.i === activeIdx ? '#A78BFA' : '#FFFFFF';
         ctx.fillText(part.w, x, y);
         x += part.ww + spaceW;
       }
@@ -515,40 +646,37 @@ function openSmartlinkOnce() {
   } catch (e) { /* an ad call must never disturb a download */ }
 }
 
-els.exportBtn.addEventListener('click', async () => {
-  if (!S.file || S.exporting) return;
-  S.exporting = true;
-  openSmartlinkOnce();
-  els.exportBtn.disabled = true;
-  els.dlLink.hidden = true;
-  const dur = S.end - S.start;
-  const setP = (f, l) => { setBar(els.exportBar, f); els.exportStatus.textContent = l; };
+/* Render ONE Short (720×1280 MP4) for [start, end] with the current
+   crop, hook and caption style. Shared by the single export and the
+   batch queue. `caps` is the captions object to burn (or null); the
+   caller decides which moment the captions belong to. Returns the MP4
+   Blob. Temp files are cleaned up; the source stays in the FS. */
+async function renderShort({ start, end, caps, onFrac }) {
+  const dur = end - start;
   const written = [];
   try {
-    setP(0.02, 'Loading the video engine (one-time download, ~32 MB)…');
     await ffw.loadEngine();
     if (!S.srcWritten) {
-      setP(0.05, 'Preparing your video…');
       await ffw.writeFile(S.srcName, new Uint8Array(await S.file.arrayBuffer()));
       S.srcWritten = true;
-      written.push(S.srcName);
     }
     const filters = await ffw.probeFilters().catch(() => ({ subtitles: false }));
-    const caps = S.captions && S.captions.events.length ? S.captions : null;
     const useAss = !!(caps && filters.subtitles);
     let assName = null;
     const captionPngs = [];
     if (caps && useAss) {
       assName = 'caps.ass';
-      await ffw.writeFile(assName, new TextEncoder().encode(captionsToAss({ ...caps, offset: S.start })));
+      await ffw.writeFile(assName, new TextEncoder().encode(
+        captionsToAss({ ...caps, offset: start }, B.presetAssStyle(B.getCaptionPreset(S.capStyle)))));
       written.push(assName);
     } else if (caps) {
       const evs = caps.events.slice(0, 240);
+      const preset = B.getCaptionPreset(S.capStyle);
       for (let i = 0; i < evs.length; i++) {
         const name = `cap${i}.png`;
-        await ffw.writeFile(name, await captionPng(caps.chunks[evs[i].chunk], evs[i].wordIndex));
+        await ffw.writeFile(name, await captionPng(caps.chunks[evs[i].chunk], evs[i].wordIndex, preset));
         written.push(name);
-        captionPngs.push({ name, start: round3(evs[i].start - S.start), end: round3(evs[i].end - S.start) });
+        captionPngs.push({ name, start: round3(evs[i].start - start), end: round3(evs[i].end - start) });
       }
     }
     let hookName = null;
@@ -558,10 +686,10 @@ els.exportBtn.addEventListener('click', async () => {
       await ffw.writeFile(hookName, await hookPng(hook));
       written.push(hookName);
     }
-    setP(0.1, 'Rendering your Short…');
-    ffw.setProgress(({ time }) => setP(0.1 + 0.85 * clamp(time / 1e6 / Math.max(1, dur), 0, 1), 'Rendering your Short…'));
+    if (onFrac) onFrac(0.08);
+    ffw.setProgress(({ time }) => { if (onFrac) onFrac(0.08 + 0.9 * clamp(time / 1e6 / Math.max(1, dur), 0, 1)); });
     const baseArgs = {
-      srcName: S.srcName, outName: 'short.mp4', start: S.start, dur,
+      srcName: S.srcName, outName: 'short.mp4', start, dur,
       crop: crop(), assName, hookPng: hookName, captionPngs
     };
     try {
@@ -575,7 +703,29 @@ els.exportBtn.addEventListener('click', async () => {
     ffw.setProgress(null);
     written.push('short.mp4');
     const data = await ffw.readFile('short.mp4');
-    const blob = new Blob([data.buffer], { type: 'video/mp4' });
+    if (onFrac) onFrac(1);
+    return new Blob([data.buffer], { type: 'video/mp4' });
+  } finally {
+    ffw.setProgress(null);
+    for (const f of written) ffw.deleteFile(f);
+  }
+}
+
+els.exportBtn.addEventListener('click', async () => {
+  if (!S.file || S.exporting) return;
+  S.exporting = true;
+  openSmartlinkOnce();
+  els.exportBtn.disabled = true;
+  if (els.batchBtn) els.batchBtn.disabled = true;
+  els.dlLink.hidden = true;
+  const setP = (f, l) => { setBar(els.exportBar, f); if (l) els.exportStatus.textContent = l; };
+  try {
+    setP(0.02, 'Loading the video engine (one-time download, ~32 MB)…');
+    const blob = await renderShort({
+      start: S.start, end: S.end,
+      caps: S.captions && S.captions.events.length ? S.captions : null,
+      onFrac: f => setP(0.05 + 0.95 * f, f >= 1 ? '' : 'Rendering your Short…')
+    });
     const url = URL.createObjectURL(blob);
     if (els.resultVideo) { els.resultVideo.src = url; els.resultVideo.hidden = false; }
     els.dlLink.href = url;
@@ -592,12 +742,66 @@ els.exportBtn.addEventListener('click', async () => {
     });
     renderHistory();
   } catch (e) {
-    ffw.setProgress(null);
     setP(0, 'Export failed: ' + e.message);
   } finally {
-    for (const f of written) { if (f !== S.srcName) ffw.deleteFile(f); }
     S.exporting = false;
     els.exportBtn.disabled = false;
+    if (els.batchBtn) els.batchBtn.disabled = false;
+  }
+});
+
+/* Batch export (Wave A): render every found moment one after another
+   in a queue, each downloading as it finishes. Crop, hook and caption
+   style apply to all; the timed captions are burned ONLY into the
+   moment they were timed for — putting them on another moment would
+   put the wrong words on screen, so the others export without them
+   and the status line says exactly that. */
+if (els.batchBtn) els.batchBtn.addEventListener('click', async () => {
+  if (!S.file || S.exporting) return;
+  const items = S.candidates.length
+    ? S.candidates.map(c => ({ ...c }))
+    : [{ start: S.start, end: S.end, rank: 0 }];
+  S.exporting = true;
+  openSmartlinkOnce();
+  els.exportBtn.disabled = true;
+  els.batchBtn.disabled = true;
+  const total = items.length;
+  const setB = t => { if (els.batchStatus) els.batchStatus.textContent = t; };
+  try {
+    setB(`Batch export: rendering ${total} moment${total > 1 ? 's' : ''} one after another — each downloads as it finishes. Keep this tab open.`);
+    const results = await B.runBatch(items, async (item, i) => {
+      const capsHere = S.captions && S.captions.events.length &&
+        Math.abs(item.start - S.start) < 0.01 && Math.abs(item.end - S.end) < 0.01 ? S.captions : null;
+      const blob = await renderShort({
+        start: item.start, end: item.end, caps: capsHere,
+        onFrac: f => setBar(els.exportBar, (i + f) / total)
+      });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `clipmint-short-${item.rank || i + 1}.mp4`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      P.recordExport(store, {
+        at: Date.now(), fileName: S.file.name, start: item.start, end: item.end,
+        sizeBytes: blob.size, hook: els.hookInput.value.trim(), hasCaptions: !!capsHere
+      });
+      return blob.size;
+    }, (i, n, item, phase) => {
+      if (phase === 'start') setB(`Batch: rendering moment ${item.rank || i + 1} of ${n} — ${fmtTime(item.start)} → ${fmtTime(item.end)}…`);
+      if (phase === 'error') setB(`Batch: moment ${item.rank || i + 1} failed — continuing with the next one.`);
+    });
+    renderHistory();
+    const ok = results.filter(r => r.ok).length;
+    setBar(els.exportBar, 1);
+    setB(`Batch done: ${ok} of ${total} Short${total > 1 ? 's' : ''} downloaded.` +
+      (ok < total ? ' The failed ones can be exported one by one above.' : '') +
+      (S.captions && S.captions.events.length && total > 1
+        ? ' Your timed captions were burned only into the moment they were timed for; crop, hook and caption style applied to all.'
+        : ''));
+  } finally {
+    S.exporting = false;
+    els.exportBtn.disabled = false;
+    els.batchBtn.disabled = false;
   }
 });
 

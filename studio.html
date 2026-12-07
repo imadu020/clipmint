@@ -45,6 +45,15 @@
 <button class="cta ghost" id="discardBtn" type="button">Start fresh — discard saved project</button>
 </section>
 
+<section class="tool" id="bundleSection"><h2>Project file — take it anywhere</h2>
+<p>Export your whole project — moments, selection, crop, captions, hook and caption style — as one small <strong>.json project file</strong>. Open it on another device with Import, re-select the same video there, and carry on exactly where you left off. No account, no cloud: the file is yours.</p>
+<p class="fine">The video itself is <strong>never</strong> inside the project file — it never leaves the device it is on. On import you re-pick the video, and it must be the same file (name + size + type) or ClipMint refuses it honestly rather than putting your timings on the wrong video.</p>
+<button class="cta" id="bundleExportBtn" type="button" disabled>Export project file (.json)</button>
+<button class="cta ghost" id="bundleImportBtn" type="button">Import project file…</button>
+<input type="file" id="bundleInput" accept="application/json,.json" hidden>
+<p class="fine" id="bundleStatus"></p>
+</section>
+
 <section class="tool"><h2>1 · Add your video</h2>
 <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="Choose a video file">
 <strong>Drag &amp; drop your video here</strong>
@@ -63,6 +72,11 @@
 <div id="candSection" hidden>
 <h3>Your best moments — select one: 1, 2 or 3</h3>
 <div class="cards" id="candidates"></div>
+</div>
+<div id="waveSection" hidden>
+<h3>Silence map</h3>
+<canvas id="waveCanvas" width="960" height="96"></canvas>
+<p class="fine" id="waveStatus">Shaded spans are silence in your video's audio. Click a shaded span that touches the start or end of your selected moment to trim that dead air off the edge.</p>
 </div>
 </section>
 
@@ -104,6 +118,14 @@
 </div>
 <p class="fine" id="capStatus"></p>
 <div class="out" id="capList"></div>
+<label class="capstyle">Caption style
+<select id="capStyle">
+<option value="bold-bottom">Bold Bottom — classic, white with violet word highlight</option>
+<option value="karaoke">Karaoke Highlight — bigger type, stronger sweep</option>
+<option value="clean-top">Clean Top — smaller, plain white, sits at the top</option>
+<option value="big-centre">Big Centre — huge type in the middle of the frame</option>
+</select></label>
+<p class="fine">The style is burned into the exported Short exactly as the preview shows it, and it is saved with your project.</p>
 </section>
 
 <section class="tool"><h2>5 · Your Short — download it</h2>
@@ -111,9 +133,11 @@
 <video id="resultVideo" controls playsinline hidden></video>
 <div class="ad-slot ad-inflow" data-slot="result-top"></div>
 <button class="cta" id="exportBtn" type="button">Export MP4 — 720×1280</button>
+<button class="cta ghost" id="batchBtn" type="button">Export all moments (batch)</button>
 <button class="cta ghost" id="thumbBtn" type="button">Save thumbnail (JPG)</button>
 <div class="progress"><div id="exportBar"></div></div>
 <p class="fine" id="exportStatus"></p>
+<p class="fine" id="batchStatus"></p>
 <a class="cta" id="dlLink" href="#" download="clipmint-short.mp4" hidden>⬇ Download your Short</a>
 <div class="ad-slot ad-inflow" data-slot="result-bottom"></div>
 </section>

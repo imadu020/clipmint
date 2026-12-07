@@ -4,11 +4,19 @@ import assert from 'node:assert';
 import * as C from '../assets/js/studio/core.js';
 import * as F from '../assets/js/studio/ffargs.js';
 import * as P from '../assets/js/studio/projects.js';
+import * as B from '../assets/js/studio/beyond.js';
 
 let pass = 0, fail = 0;
+const pending = [];
 function test(name, fn) {
-  try { fn(); pass++; console.log('  ok  ' + name); }
-  catch (e) { fail++; console.log('FAIL  ' + name + ' — ' + e.message); }
+  let r;
+  try { r = fn(); }
+  catch (e) { fail++; console.log('FAIL  ' + name + ' — ' + e.message); return; }
+  if (r && typeof r.then === 'function') {
+    pending.push(r.then(
+      () => { pass++; console.log('  ok  ' + name); },
+      e => { fail++; console.log('FAIL  ' + name + ' — ' + e.message); }));
+  } else { pass++; console.log('  ok  ' + name); }
 }
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
@@ -319,5 +327,102 @@ test('history: junk entries are dropped; empty storage gives []', () => {
   assert.deepEqual(P.addExportEntry([], { at: -1 }), []);
 });
 
+/* --- Wave A: project bundle export → import round-trip --- */
+test('bundle: export → import restores identical state (incl. caption style)', () => {
+  const s = sampleState(); s.capStyle = 'karaoke';
+  const json = P.exportBundle(s, NOW);
+  assert.equal(typeof json, 'string');
+  const env = JSON.parse(json);
+  assert.equal(env.app, 'clipmint'); assert.equal(env.type, 'project'); assert.equal(env.version, 1);
+  assert.ok(!('file' in env) && !json.includes('"data:"'), 'no video payload in the bundle');
+  const back = P.parseBundle(json, NOW);
+  assert.deepEqual(back, P.sanitizeProject(s, NOW));
+  assert.equal(back.capStyle, 'karaoke');
+  assert.equal(back.captions.events.length, 6);
+  /* and the imported project still obeys the strict re-link rule */
+  assert.equal(P.fileMatchesProject(back, { name: 'podcast-ep12.mp4', size: 123456789, type: 'video/mp4' }), true);
+  assert.equal(P.fileMatchesProject(back, { name: 'podcast-ep12.mp4', size: 42, type: 'video/mp4' }), false);
+});
+
+test('bundle: foreign / corrupt files are refused, never half-applied', () => {
+  assert.equal(P.parseBundle('not json{', NOW), null);
+  assert.equal(P.parseBundle('', NOW), null);
+  assert.equal(P.parseBundle('{"app":"other","type":"project","version":1,"project":{}}', NOW), null);
+  assert.equal(P.parseBundle('{"app":"clipmint","type":"project","version":99,"project":{}}', NOW), null);
+  assert.equal(P.parseBundle(P.serializeProject(sampleState(), NOW), NOW), null); // bare project ≠ bundle
+  assert.equal(P.exportBundle({}), null);                                          // no file identity → no bundle
+});
+
+/* --- Wave A: silence map on a synthetic audio buffer --- */
+test('silence map: peaks + silentRegions find the planted silent span', () => {
+  const sr = 8000, n = sr * 8, x = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr, loud = t < 2 || t >= 5;
+    x[i] = loud ? 0.5 * Math.sin(2 * Math.PI * 220 * t) : 0.00001 * Math.sin(2 * Math.PI * 220 * t);
+  }
+  const peaks = B.waveformPeaks(x, 80); // 10 buckets per second
+  assert.equal(peaks.length, 80);
+  assert.ok(peaks[10] > 0.9, 'loud span peaks near 1: ' + peaks[10]);
+  assert.ok(peaks[35] < 0.01, 'planted silent span peaks near 0: ' + peaks[35]);
+  const regs = C.silentRegions(C.loudnessWindows(x, sr, 0.05), -45, 0.35);
+  assert.equal(B.silenceAt(regs, 3.5), regs[0]);
+  assert.equal(B.silenceAt(regs, 1), null);
+});
+
+test('silence trim: only an edge touching silence is trimmed', () => {
+  const regs = [{ start: 0, end: 3 }, { start: 27, end: 30 }, { start: 12, end: 14 }];
+  const head = B.silenceTrim(regs, 1.5, 20);          // silence covers the start
+  assert.equal(head.changed, true); assert.equal(head.start, 3); assert.equal(head.end, 20);
+  const tail = B.silenceTrim(regs, 10, 28.5);         // silence covers the end
+  assert.equal(tail.changed, true); assert.equal(tail.end, 27);
+  const mid = B.silenceTrim(regs, 10, 20);            // silence only in the middle
+  assert.equal(mid.changed, false); assert.equal(mid.start, 10); assert.equal(mid.end, 20);
+  const both = B.silenceTrim(regs, 2, 29);            // both edges
+  assert.equal(both.start, 3); assert.equal(both.end, 27);
+  const tiny = B.silenceTrim([{ start: 0, end: 29.6 }], 1, 30, 1); // would swallow the moment
+  assert.ok(tiny.end - tiny.start >= 1, 'min length kept: ' + JSON.stringify(tiny));
+});
+
+/* --- Wave A: caption style presets change the rendered parameters --- */
+test('presets: each named preset renders different ASS parameters', () => {
+  const caps = C.buildCaptions('One two three four five', 60, 65);
+  const rendered = B.CAPTION_PRESETS.map(p => C.captionsToAss({ ...caps, offset: 60 }, B.presetAssStyle(p)));
+  assert.equal(new Set(rendered).size, B.CAPTION_PRESETS.length, 'every preset renders distinctly');
+  for (const p of B.CAPTION_PRESETS) {
+    const ass = C.captionsToAss({ ...caps, offset: 60 }, B.presetAssStyle(p));
+    assert.ok(ass.includes(`,${p.size},`), p.id + ' size in style line');
+    assert.ok(ass.includes(`,0,${p.alignment},30,30,${p.marginV},1`), p.id + ' alignment+marginV in style line');
+    const hasViolet = ass.split('\n').filter(l => l.startsWith('Dialogue:')).join('').includes('&H00ED3A7C');
+    assert.equal(hasViolet, p.highlight, p.id + ' karaoke highlight ' + (p.highlight ? 'on' : 'off'));
+  }
+  assert.equal(B.getCaptionPreset('bogus').id, B.DEFAULT_PRESET_ID);
+  assert.equal(B.getCaptionPreset('clean-top').name, 'Clean Top');
+});
+
+/* --- Wave A: batch queue processes items in order, survives a failure --- */
+test('batch: queue renders 2 items strictly in order', async () => {
+  const order = [];
+  const phases = [];
+  const results = await B.runBatch([{ rank: 1 }, { rank: 2 }], async (item) => {
+    order.push(item.rank);
+    return 'size-' + item.rank;
+  }, (i, n, item, phase) => phases.push(phase + ':' + item.rank));
+  assert.deepEqual(order, [1, 2]);
+  assert.deepEqual(results.map(r => r.ok), [true, true]);
+  assert.deepEqual(results.map(r => r.value), ['size-1', 'size-2']);
+  assert.deepEqual(phases, ['start:1', 'done:1', 'start:2', 'done:2']);
+});
+
+test('batch: a failed item is reported and the queue continues', async () => {
+  const results = await B.runBatch([1, 2, 3], async (n) => {
+    if (n === 2) throw new Error('boom');
+    return n * 10;
+  });
+  assert.deepEqual(results.map(r => r.ok), [true, false, true]);
+  assert.equal(results[1].error, 'boom');
+  assert.equal(results[2].value, 30);
+});
+
+await Promise.all(pending);
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

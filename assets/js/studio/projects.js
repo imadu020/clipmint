@@ -96,6 +96,7 @@ export function sanitizeProject(raw, now = Date.now()) {
     hook: str(raw.hook),
     hookTouched: raw.hookTouched === true,
     capMode,
+    capStyle: str(raw.capStyle, 40),
     scriptText: str(raw.scriptText, MAX_SCRIPT),
     captions: capMode === 'none' ? null : sanitizeCaptions(raw.captions)
   };
@@ -136,6 +137,38 @@ export function loadProject(storage, now = Date.now()) {
 export function clearProject(storage) {
   if (!storage) return;
   try { storage.removeItem(PROJECT_KEY); } catch (e) { /* storage gone — nothing to clear */ }
+}
+
+/* ---------- Project bundle export / import (Wave A) ----------
+   A bundle is the full studio state — moments, selection, sliders,
+   crop, captions, hook, caption style — as ONE downloadable .json
+   file, so a project can move to another device or be shared. The
+   VIDEO IS NEVER IN THE BUNDLE (it never leaves the device it is on);
+   on import the visitor re-picks the video and the strict
+   fileMatchesProject rule applies exactly as for a saved project.
+   The envelope is labelled so a random JSON file is refused honestly
+   instead of being half-applied. */
+export const BUNDLE_APP = 'clipmint';
+export const BUNDLE_TYPE = 'project';
+export const BUNDLE_VERSION = 1;
+
+export function exportBundle(state, now = Date.now()) {
+  const project = sanitizeProject(state, now);
+  if (!project) return null;
+  return JSON.stringify({
+    app: BUNDLE_APP, type: BUNDLE_TYPE, version: BUNDLE_VERSION,
+    exportedAt: now, project
+  }, null, 2);
+}
+
+export function parseBundle(json, now = Date.now()) {
+  if (typeof json !== 'string' || !json) return null;
+  let raw;
+  try { raw = JSON.parse(json); } catch (e) { return null; }
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.app !== BUNDLE_APP || raw.type !== BUNDLE_TYPE) return null;
+  if (raw.version !== BUNDLE_VERSION) return null;
+  return sanitizeProject(raw.project, now);
 }
 
 /* ---------- Export history ----------
