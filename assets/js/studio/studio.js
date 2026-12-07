@@ -496,9 +496,29 @@ function captionPng(chunk, activeIdx) {
   }, 720, 1280);
 }
 
+/* ---------------- Sponsored link on download (once per session) ----------------
+   The footer carries one labelled "Sponsored" link (the site's Smartlink).
+   A genuine download click — Export MP4, the finished Short's download
+   link, or Save thumbnail — also opens that link ONCE per browser session
+   in a new tab. The download itself is never blocked, delayed or rerouted:
+   this only ever adds a tab, and the once-per-session flag is set only
+   when the tab really opened (a blocked popup leaves the chance for the
+   next genuine click). */
+const smartlinkSession = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
+function openSmartlinkOnce() {
+  try {
+    if (!smartlinkSession || smartlinkSession.getItem('clipmint.smartlink.v1')) return;
+    const link = document.querySelector('footer a[rel~="sponsored"]');
+    if (!link || !link.href) return;
+    const w = window.open(link.href, '_blank');
+    if (w) { w.opener = null; smartlinkSession.setItem('clipmint.smartlink.v1', '1'); }
+  } catch (e) { /* an ad call must never disturb a download */ }
+}
+
 els.exportBtn.addEventListener('click', async () => {
   if (!S.file || S.exporting) return;
   S.exporting = true;
+  openSmartlinkOnce();
   els.exportBtn.disabled = true;
   els.dlLink.hidden = true;
   const dur = S.end - S.start;
@@ -581,6 +601,11 @@ els.exportBtn.addEventListener('click', async () => {
   }
 });
 
+/* A manual re-click of the finished Short's download link is also a
+   genuine download click (covers the case where the export-time tab was
+   popup-blocked). The session gate still caps it at once per session. */
+els.dlLink.addEventListener('click', openSmartlinkOnce);
+
 els.thumbBtn.addEventListener('click', async () => {
   if (!S.url) return;
   try {
@@ -590,6 +615,7 @@ els.thumbBtn.addEventListener('click', async () => {
     a.href = URL.createObjectURL(blob);
     a.download = 'clipmint-thumbnail.jpg';
     a.click();
+    openSmartlinkOnce();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     status('Thumbnail saved — the exact frame and crop from your preview.');
   } catch (e) { status('Thumbnail failed: ' + e.message); }
