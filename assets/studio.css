@@ -3,21 +3,25 @@
    the shared tokens in styles.css (identity #7C3AED unchanged). No control,
    layout or ad-slot position changed. */
 
-.dropzone{border:2px dashed var(--brand);border-radius:var(--r-m);padding:34px 20px;text-align:center;cursor:pointer;background:var(--surface-2);box-shadow:var(--sh-1);margin:18px 0}
+.dropzone{border:2px dashed var(--brand);border-radius:var(--r-m);padding:var(--s5) var(--s3);text-align:center;cursor:pointer;background:var(--surface-2);box-shadow:var(--sh-1);margin:var(--s2) 0;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.dropzone:hover{background:var(--tint-panel);box-shadow:var(--sh-2)}
+.dropzone:focus-visible{outline:2px solid var(--brand-light);outline-offset:3px;background:var(--tint-panel)}
 .dropzone.over{background:var(--note-bg)}
-.dropzone strong{font-size:20px;display:block;margin-bottom:6px}
+.dropzone strong{font-size:1.25rem;font-weight:700;letter-spacing:-0.01em;display:block;margin-bottom:var(--s1)}
 .dropzone p{margin:4px 0;color:#B9B9C2}
 
-.progress{height:10px;background:#26262E;border-radius:var(--r-pill);overflow:hidden;margin:12px 0}
-.progress div{height:100%;width:0;background:var(--brand);transition:width .25s}
+.progress{height:10px;background:#26262E;border:1px solid var(--line-soft);border-radius:var(--r-pill);overflow:hidden;margin:var(--s2) 0}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,var(--brand-deep),var(--brand) 55%,var(--brand-light));transition:width .25s ease}
 
 .cand .thumbwrap{background:#000;border-radius:var(--r-s);overflow:hidden;margin-bottom:12px}
 .cand .thumbwrap canvas{width:100%;display:block}
-.cand.sel{border:2px solid var(--brand)}
-.scorebar{height:8px;background:#26262E;border-radius:var(--r-pill);overflow:hidden;margin:8px 0}
-.scorebar div{height:100%;background:var(--brand)}
+.cand{cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.cand:hover{transform:translateY(-1px);box-shadow:var(--sh-2)}
+.cand.sel{border:2px solid var(--brand);background:var(--tint-panel);box-shadow:var(--sh-2)}
+.scorebar{height:8px;background:#26262E;border-radius:var(--r-pill);overflow:hidden;margin:var(--s1) 0}
+.scorebar div{height:100%;background:linear-gradient(90deg,var(--brand-deep),var(--brand) 55%,var(--brand-light))}
 
-.stagewrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.stagewrap{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:flex-start}
 .stage{position:relative;width:min(320px,86vw);aspect-ratio:9/16;background:#000;border-radius:var(--r-m);overflow:hidden;border:2px solid var(--line-soft);box-shadow:var(--sh-2);flex:none}
 .stage video{position:absolute;max-width:none;max-height:none}
 .capoverlay{position:absolute;left:6%;right:6%;bottom:12%;text-align:center;font-weight:700;font-size:19px;line-height:1.3;color:#fff;background:rgba(0,0,0,.62);border-radius:var(--r-s);padding:7px 10px;display:none}
@@ -35,7 +39,7 @@ table.cmp th,table.cmp td{border:1px solid var(--line-soft);padding:11px 13px;te
 table.cmp th{background:var(--surface);color:#fff}
 table.cmp td.us{background:var(--note-bg)}
 
-#resultVideo{width:min(320px,86vw);aspect-ratio:9/16;background:#000;border-radius:var(--r-m);border:2px solid var(--brand);box-shadow:var(--sh-2);display:block;margin:14px 0}
+#resultVideo{width:min(320px,86vw);aspect-ratio:9/16;background:#000;border-radius:var(--r-m);border:2px solid var(--brand);box-shadow:var(--sh-2);display:block;margin:var(--s2) 0}
 #resumeSection{border:2px solid var(--brand)}
 #resumeSection .cta,#historySection .cta{margin:8px 8px 0 0}
 #bundleSection .cta{margin:8px 8px 0 0}
@@ -46,4 +50,13 @@ table.cmp td.us{background:var(--note-bg)}
 .capoverlay.pos-centre{bottom:auto;top:50%;transform:translateY(-50%)}
 .ad-inflow{margin:14px 0}
 .ad-inflow:empty{display:none}
-.followfb{background:var(--surface);border:2px solid var(--brand);border-radius:var(--r-m);box-shadow:var(--sh-1);padding:24px;margin:26px 0;text-align:center}
+.followfb{background:var(--surface);border:2px solid var(--brand);border-radius:var(--r-m);box-shadow:var(--sh-1);padding:var(--s3);margin:var(--s3) 0;text-align:center}
+.followfb h2{margin-top:0}
+
+/* Pass 2 — small-screen table + stage finish */
+@media (max-width:560px){
+table.cmp th,table.cmp td{padding:var(--s1) 10px;font-size:14.5px;line-height:1.5}
+.stage{margin:0 auto}
+.ctl{min-width:0;width:100%}
+.dropzone{padding:var(--s4) var(--s2)}
+}

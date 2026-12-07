@@ -36,20 +36,20 @@
 <main>
 <div id="make"></div>
 
-<section class="hero slim"><h1>Make Shorts right here — free, in your browser.</h1>
+<section class="hero slim"><p class="eyebrow">ClipMint Studio</p><h1>Make Shorts right here — free, in your browser.</h1>
 <p>Drop in a podcast, stream or talking-head video. ClipMint Studio finds the <strong>3 best moments</strong>, you pick the one you like — <strong>1, 2 or 3</strong> — reframe it vertical, add word-by-word captions and a hook title, and download the finished Short. No software to install, no sign-up, nothing to message.</p>
 <p class="launch-note"><strong>Private by design:</strong> everything runs 100% in your browser on your own device. Your video is never uploaded to any server — ClipMint does not even have one. Close the tab and the file is gone.</p>
 <p class="fine" id="status">Pick a video to start.</p>
 </section>
 
-<section class="tool" id="resumeSection" hidden><h2>Resume your last project</h2>
+<section class="tool" id="resumeSection" hidden><p class="eyebrow">Saved work</p><h2>Resume your last project</h2>
 <p id="resumeText"></p>
 <p class="fine">Your project settings save automatically in this browser as you work — free, no sign-up, nothing uploaded. Only the settings are kept on this device; the video file itself is never stored.</p>
 <button class="cta" id="resumeBtn" type="button">Resume — re-select my video</button>
 <button class="cta ghost" id="discardBtn" type="button">Start fresh — discard saved project</button>
 </section>
 
-<section class="tool" id="bundleSection"><h2>Project file — take it anywhere</h2>
+<section class="tool" id="bundleSection"><p class="eyebrow">Project file</p><h2>Project file — take it anywhere</h2>
 <p>Export your whole project — moments, selection, crop, captions, hook and caption style — as one small <strong>.json project file</strong>. Open it on another device with Import, re-select the same video there, and carry on exactly where you left off. No account, no cloud: the file is yours.</p>
 <p class="fine">The video itself is <strong>never</strong> inside the project file — it never leaves the device it is on. On import you re-pick the video, and it must be the same file (name + size + type) or ClipMint refuses it honestly rather than putting your timings on the wrong video.</p>
 <button class="cta" id="bundleExportBtn" type="button" disabled>Export project file (.json)</button>
@@ -58,7 +58,7 @@
 <p class="fine" id="bundleStatus"></p>
 </section>
 
-<section class="tool"><h2>1 · Add your video</h2>
+<section class="tool"><p class="eyebrow">The Studio · Step 1</p><h2>1 · Add your video</h2>
 <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="Choose a video file">
 <strong>Drag &amp; drop your video here</strong>
 <p>or click to choose a file — MP4, WebM or MOV. Works best under ~500 MB; long videos are fine, very large files depend on your device's memory.</p>
@@ -67,7 +67,7 @@
 <p class="fine" id="fileInfo">No file chosen yet.</p>
 </section>
 
-<section class="tool"><h2>2 · Find the best moments</h2>
+<section class="tool"><p class="eyebrow">The Studio · Step 2</p><h2>2 · Find the best moments</h2>
 <p>Studio listens to the loudness, watches the motion and scene changes, and scores every possible 30–60 second window — the strongest three become your candidate Shorts.</p>
 <button class="cta" id="analyseBtn" type="button" disabled>Find my 3 best moments</button>
 <div class="progress"><div id="analyseBar"></div></div>
@@ -84,7 +84,7 @@
 </div>
 </section>
 
-<section class="tool" id="editorSection" hidden><h2>3 · Edit your Short</h2>
+<section class="tool" id="editorSection" hidden><p class="eyebrow">The Studio · Step 3</p><h2>3 · Edit your Short</h2>
 <div class="stagewrap">
 <div class="stage" id="stage">
 <video id="preview" playsinline preload="auto"></video>
@@ -105,7 +105,7 @@
 </div>
 </section>
 
-<section class="tool"><h2>4 · Captions</h2>
+<section class="tool"><p class="eyebrow">The Studio · Step 4</p><h2>4 · Captions</h2>
 <div class="radios">
 <label><input type="radio" name="capmode" value="script" checked> Paste my script</label>
 <label><input type="radio" name="capmode" value="speech"> Auto-captions (speech)</label>
@@ -132,7 +132,7 @@
 <p class="fine">The style is burned into the exported Short exactly as the preview shows it, and it is saved with your project.</p>
 </section>
 
-<section class="tool"><h2>5 · Your Short — download it</h2>
+<section class="tool"><p class="eyebrow">The Studio · Step 5</p><h2>5 · Your Short — download it</h2>
 <p>Renders a 720×1280 MP4 (H.264) with your crop, hook title and captions burned in — ready for Shorts, Reels and TikTok.</p>
 <video id="resultVideo" controls playsinline hidden></video>
 <div class="ad-slot ad-inflow" data-slot="result-top"></div>
@@ -146,13 +146,13 @@
 <div class="ad-slot ad-inflow" data-slot="result-bottom"></div>
 </section>
 
-<section class="tool" id="historySection" hidden><h2>Your exports on this device</h2>
+<section class="tool" id="historySection" hidden><p class="eyebrow">On this device</p><h2>Your exports on this device</h2>
 <p class="fine">Every Short you have actually exported here — recorded in this browser only, newest first. Nothing about your exports ever leaves your device.</p>
 <div class="out" id="historyList"></div>
 <button class="cta ghost" id="historyClearBtn" type="button">Clear export history</button>
 </section>
 
-<section><h2>Better than YouTube's clip button</h2>
+<section><p class="eyebrow">Why ClipMint</p><h2>Better than YouTube's clip button</h2>
 <table class="cmp">
 <tr><th></th><th>YouTube's built-in clip button</th><th>ClipMint Studio</th></tr>
 <tr><td><strong>Finding the moment</strong></td><td>You scrub through and guess where the good part is</td><td class="us">Automatic — loudness, motion and scene changes score every window; you get the 3 best</td></tr>
@@ -163,7 +163,7 @@
 </table>
 </section>
 
-<section class="followfb"><h2>Follow us on Facebook</h2>
+<section class="followfb"><p class="eyebrow">Community</p><h2>Follow us on Facebook</h2>
 <p>New features, sample Shorts and creator tips — on the WebMint Facebook Page.</p>
 <a class="cta" href="https://www.facebook.com/webmint.pk/" target="_blank" rel="noopener">Follow us on Facebook</a></section>
 
