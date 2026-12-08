@@ -1,26 +1,21 @@
 /* ClipMint — ad loader (fleet pattern).
-   Placement map (owner's earning design, recorded in REPORT.md):
-   - LEFT and RIGHT sticky side rails (160x600), wide screens only
-     (>=1200px, see styles.css) — the standing side-rails rule, no bottom
-     page ads.
-   - "processing": one in-flow slot under the Studio's analysis step.
-   - "result-top" / "result-bottom": two in-flow slots around the Studio's
-     result + download area (above the result player area / under the
-     download button) — never covering or mimicking the download button.
+   Settled placement map (site 6257361): Native in the LEFT rail only
+   (wide screens, >=1200px, see styles.css) · 728x90 in-flow on the
+   processing step · 300x250 in-flow on the result · labelled Smartlink
+   in the footer (plain HTML link, not loaded here) · NEVER any bottom
+   placement — no config key exists for one, so no such slot can ever
+   be created.
    STATUS: Adsterra registered 6 Dec 2026 (website ID 6257361, Approved,
    adult OFF). Codes wired below — each unit is invoked at most once per
-   page, in this priority: rail-left = Native (adapts to the rail),
-   processing = 728x90, result-top = 300x250. rail-right stays EMPTY
-   (only one Native unit exists; a 300x250 would overflow the 160px
-   rail) and result-bottom stays EMPTY (no unit remains). Empty slots
-   remove themselves, so visitors never see a placeholder box. */
+   page: rail-left = Native (adapts to the rail), processing = 728x90,
+   result-top = 300x250. A slot with no code here is never filled, and
+   an unfilled slot removes itself after 4.5s, so visitors never see a
+   placeholder box. */
 window.ADS_CONFIG = {
   slots: {
     "rail-left": '<script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/0c7f6a40a9730313b6e701022502593c"></script><div id="container-0c7f6a40a9730313b6e701022502593c"></div>',
-    "rail-right": "",
     "processing": '<script async src="https://shoukiga.com/2/64cae814d011373ad78ae053771ad763"></script><div id="container-64cae814d011373ad78ae053771ad763"></div>',
     "result-top": '<script async src="https://shoukiga.com/2/9442371886d0c2e59efd3050aa71cc9b/invoke.js"></script><div id="container-9442371886d0c2e59efd3050aa71cc9b"></div>',
-    "result-bottom": ""
   }
 };
 (function () {

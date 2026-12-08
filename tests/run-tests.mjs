@@ -98,6 +98,61 @@ test('moments: no-audio analysis still ranks by motion', () => {
   assert.ok(picks.length >= 1 && overlap(picks[0].start, picks[0].end, 20, 130) >= 30, JSON.stringify(picks[0]));
 });
 
+/* --- Score components (Phase 2): exposed for the UI reason chips --- */
+test('moments: score components are exposed and consistent with the window score', () => {
+  const a = synthAnalysis();
+  const parts = C.scoreComponents(a, 40, 85);
+  assert.equal(parts.score, C.scoreWindow(a, 40, 85));
+  for (const k of ['loudness', 'peak', 'motion', 'hook', 'scenes', 'silence']) {
+    assert.ok(parts[k] >= 0 && parts[k] <= 1, k + ' in 0..1: ' + parts[k]);
+  }
+  assert.ok(parts.loudness > 0.8 && parts.silence === 0, 'loud window: ' + JSON.stringify(parts));
+  const quiet = C.scoreComponents(a, 132, 150);
+  assert.ok(quiet.silence > 0.9, 'quiet window reports its silence: ' + JSON.stringify(quiet));
+  const picks = C.pickMoments(a, 3);
+  assert.ok(picks[0].parts && picks[0].parts.score === picks[0].score, 'picks carry their components');
+});
+
+/* --- Silent-edge trim (Phase 2): straddlers trimmed or dropped --- */
+test('trim: silent head/tail are cut; a gutted window is rejected, not offered as-is', () => {
+  const a = { silences: [{ start: 0, end: 20 }, { start: 75, end: 120 }] };
+  assert.deepEqual(C.trimSilentEdges(a, 0, 60), { start: 20, end: 60, trimmed: true, ok: true });
+  assert.deepEqual(C.trimSilentEdges(a, 30, 90), { start: 30, end: 75, trimmed: true, ok: true });
+  assert.equal(C.trimSilentEdges(a, 60, 90).ok, false, '60–90 with a dead 75–90 tail trims to 15s → rejected');
+  assert.equal(C.trimSilentEdges(a, 0, 45).ok, false, '0–45 with a silent 0–20 head trims to 25s → rejected');
+  assert.deepEqual(C.trimSilentEdges(a, 30, 60), { start: 30, end: 60, trimmed: false, ok: true });
+  assert.deepEqual(C.trimSilentEdges({}, 5, 40), { start: 5, end: 40, trimmed: false, ok: true });
+  assert.deepEqual(C.trimSilentEdges(a, 20.2, 50), { start: 20.2, end: 50, trimmed: false, ok: true }, 'sub-0.5s nibble ignored');
+});
+
+test('moments: no pick carries a silent head or tail (half-silent straddler fixed)', () => {
+  // Loud + moving 0–75s, dead air 75–120s.
+  const windows = [], silences = [{ start: 75, end: 120 }], motion = [];
+  for (let t = 0; t < 120; t += 0.05) windows.push({ t, db: t < 75 ? -18 : -70 });
+  for (let t = 0; t < 120; t += 1) motion.push({ t: t + 0.5, v: t < 75 ? 20 : 1 });
+  const a = { duration: 120, windows, silences, motion, scenes: [10, 40], hasAudio: true };
+  const picks = C.pickMoments(a, 3);
+  assert.ok(picks.length >= 1, JSON.stringify(picks));
+  for (const p of picks) {
+    assert.ok(p.end <= 75.01, 'pick ends in dead air: ' + JSON.stringify(p));
+    assert.ok(C.silenceFraction(silences, p.start, p.end) <= 0.02, 'pick carries silence: ' + JSON.stringify(p));
+    const len = p.end - p.start;
+    assert.ok(len >= 30 && len <= 60, 'pick still honours the 30–60s promise: ' + len);
+  }
+});
+
+test('moments: weak picks after #1 are filtered by the raised quality floor', () => {
+  // Only the first 30s are loud/moving; the rest is dead air. Exactly one
+  // honest moment exists — the old 0.15 floor let weak straddlers through.
+  const windows = [], silences = [{ start: 30, end: 90 }], motion = [];
+  for (let t = 0; t < 90; t += 0.05) windows.push({ t, db: t < 30 ? -18 : -70 });
+  for (let t = 0; t < 90; t += 1) motion.push({ t: t + 0.5, v: t < 30 ? 20 : 1 });
+  const a = { duration: 90, windows, silences, motion, scenes: [5], hasAudio: true };
+  const picks = C.pickMoments(a, 3);
+  assert.equal(picks.length, 1, JSON.stringify(picks));
+  assert.ok(picks[0].end <= 30.01, JSON.stringify(picks[0]));
+});
+
 /* --- Script timing --- */
 test('captions: words timed contiguously across the range, chunks ≤5 words', () => {
   const text = 'This is the moment everything changed for our little channel today';
@@ -166,17 +221,21 @@ test('hook: empty title → empty hook; long titles trimmed with ellipsis', () =
 });
 
 /* --- Export args --- */
-test('args: ASS path — seek, crop, subtitles, hook overlay, audio map', () => {
+test('args: seek, crop, hook overlay, audio map — and NO libass subtitles filter, ever', () => {
+  // Regression guard for the Phase-1 release-blocker: the wasm core has
+  // no fonts, so a `subtitles=` filter renders nothing. Caption burn-in
+  // is PNG overlays only; shortArgs must never emit a subtitles filter.
   const args = F.shortArgs({
     srcName: 'src.mp4', outName: 'short.mp4', start: 30, dur: 45,
     crop: { w: 608, h: 1076, x: 656, y: 2 }, hasAudio: true,
-    assName: 'caps.ass', hookPng: 'hook.png', captionPngs: []
+    hookPng: 'hook.png', captionPngs: [{ name: 'cap0.png', start: 0, end: 1.2 }]
   });
   const s = args.join(' ');
   assert.ok(args[0] === '-ss' && args[1] === '30');
   assert.ok(s.includes('crop=608:1076:656:2,scale=720:1280'), s);
-  assert.ok(s.includes('subtitles=caps.ass'));
+  assert.ok(!s.includes('subtitles'), 'libass path must never be used: ' + s);
   assert.ok(s.includes("overlay=0:0:enable='between(t,0,2)'"));
+  assert.ok(s.includes("between(t,0,1.2)"), 'caption PNG overlaid with its window: ' + s);
   assert.ok(s.includes('-map [aout]') || args.includes('[aout]'));
   assert.ok(args[args.length - 1] === 'short.mp4');
 });
@@ -184,7 +243,7 @@ test('args: ASS path — seek, crop, subtitles, hook overlay, audio map', () => 
 test('args: PNG caption path chains overlays with clip-relative times', () => {
   const args = F.shortArgs({
     srcName: 'src.mp4', outName: 'short.mp4', start: 10, dur: 30,
-    crop: { w: 720, h: 1280, x: 0, y: 0 }, hasAudio: true, assName: null, hookPng: null,
+    crop: { w: 720, h: 1280, x: 0, y: 0 }, hasAudio: true, hookPng: null,
     captionPngs: [{ name: 'cap0.png', start: 0, end: 1.2 }, { name: 'cap1.png', start: 1.2, end: 2.4 }]
   });
   const s = args.join(' ');
@@ -195,11 +254,21 @@ test('args: PNG caption path chains overlays with clip-relative times', () => {
 test('args: silent source gets a generated silent track', () => {
   const args = F.shortArgs({
     srcName: 'src.webm', outName: 'short.mp4', start: 0, dur: 30,
-    crop: { w: 720, h: 1280, x: 0, y: 0 }, hasAudio: false, assName: null, hookPng: null, captionPngs: []
+    crop: { w: 720, h: 1280, x: 0, y: 0 }, hasAudio: false, hookPng: null, captionPngs: []
   });
   const s = args.join(' ');
   assert.ok(s.includes('anullsrc=r=48000:cl=stereo'), s);
   assert.ok(args.includes('1:a'), 'maps the lavfi input: ' + s);
+});
+
+test('args: export size defaults to 720×1280 and honours the 1080×1920 quality option', () => {
+  const base = {
+    srcName: 'src.mp4', outName: 'short.mp4', start: 0, dur: 30,
+    crop: { w: 720, h: 1280, x: 0, y: 0 }, hasAudio: true, hookPng: null, captionPngs: []
+  };
+  assert.ok(F.shortArgs(base).join(' ').includes('scale=720:1280'));
+  const hd = F.shortArgs({ ...base, outW: 1080, outH: 1920 }).join(' ');
+  assert.ok(hd.includes('scale=1080:1920'), hd);
 });
 
 test('args: extractAudioArgs shape', () => {
@@ -284,6 +353,17 @@ test('projects: file match needs same name AND size (type when known)', () => {
   assert.equal(P.fileMatchesProject(p, { name: 'podcast-ep12.mp4', size: 123456789, type: 'video/webm' }), false);
   assert.equal(P.fileMatchesProject(p, null), false);
   assert.equal(P.fileMatchesProject(null, { name: 'x', size: 1 }), false);
+});
+
+test('projects: candidate score components survive save → load (reason chips after resume)', () => {
+  const st = memStorage();
+  const s = sampleState();
+  s.candidates = [{ start: 40, end: 85, score: 0.82, rank: 1, parts: { loudness: 0.9, peak: 0.8, motion: 0.7, hook: 0.6, scenes: 0.5, silence: 0, score: 0.82 } }];
+  assert.equal(P.saveProject(st, s, NOW), true);
+  const back = P.loadProject(st, NOW);
+  assert.deepEqual(back.candidates[0].parts, { loudness: 0.9, peak: 0.8, motion: 0.7, hook: 0.6, scenes: 0.5, silence: 0, score: 0.82 });
+  const junk = P.sanitizeProject({ fileName: 'a.mp4', fileSize: 10, candidates: [{ start: 3, end: 9, score: 0.5, rank: 1, parts: { loudness: 'loud' } }] }, NOW);
+  assert.equal(junk.candidates[0].parts, undefined, 'malformed components are dropped');
 });
 
 test('projects: capMode "none" never resurrects stored captions', () => {
@@ -421,6 +501,55 @@ test('batch: a failed item is reported and the queue continues', async () => {
   assert.deepEqual(results.map(r => r.ok), [true, false, true]);
   assert.equal(results[1].error, 'boom');
   assert.equal(results[2].value, 30);
+});
+
+/* --- Phase-2 stretch: STORE-method ZIP writer for batch export ---
+   Verified structurally: local headers, central directory and EOCD
+   are walked by hand, entry data must round-trip byte-for-byte, and
+   each stored CRC is checked against an independent bitwise CRC32
+   written here in the test (not the table code under test). */
+test('zip: STORE archive round-trips names, data and CRCs', () => {
+  const crcBitwise = (bytes) => {
+    let crc = 0xFFFFFFFF;
+    for (const b of bytes) {
+      crc ^= b;
+      for (let k = 0; k < 8; k++) crc = crc & 1 ? 0xEDB88320 ^ (crc >>> 1) : crc >>> 1;
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  };
+  const u16 = (z, o) => z[o] | (z[o + 1] << 8);
+  const u32 = (z, o) => (z[o] | (z[o + 1] << 8) | (z[o + 2] << 16) | (z[o + 3] << 24)) >>> 0;
+  const files = [
+    { name: 'clipmint-short-1.mp4', data: new TextEncoder().encode('hello world, this is a fake mp4') },
+    { name: 'clipmint-short-2.mp4', data: new Uint8Array([0, 1, 2, 3, 250, 251, 252, 253, 254, 255]) }
+  ];
+  for (const f of files) assert.equal(B.crc32(f.data), crcBitwise(f.data), 'crc32 matches the independent implementation');
+  const zip = B.zipStore(files);
+  assert.equal(u32(zip, 0), 0x04034b50, 'starts with a local file header');
+  let eocd = -1;
+  for (let i = zip.length - 22; i >= 0; i--) if (u32(zip, i) === 0x06054b50) { eocd = i; break; }
+  assert.ok(eocd > 0, 'end-of-central-directory record present');
+  assert.equal(u16(zip, eocd + 10), 2, 'EOCD entry count');
+  let p = u32(zip, eocd + 16);
+  const seen = [];
+  for (let i = 0; i < 2; i++) {
+    assert.equal(u32(zip, p), 0x02014b50, 'central directory header ' + i);
+    assert.equal(u16(zip, p + 10), 0, 'method 0 = STORE');
+    const nameLen = u16(zip, p + 28);
+    const name = new TextDecoder().decode(zip.slice(p + 46, p + 46 + nameLen));
+    const crc = u32(zip, p + 16), size = u32(zip, p + 20), localOff = u32(zip, p + 42);
+    assert.equal(u32(zip, localOff), 0x04034b50, 'local header for ' + name);
+    const lNameLen = u16(zip, localOff + 26), lExtra = u16(zip, localOff + 28);
+    const data = zip.slice(localOff + 30 + lNameLen + lExtra, localOff + 30 + lNameLen + lExtra + size);
+    const src = files.find(f => f.name === name);
+    assert.ok(src, 'entry name matches an input: ' + name);
+    assert.deepEqual([...data], [...src.data], 'entry data round-trips for ' + name);
+    assert.equal(crc, crcBitwise(src.data), 'stored CRC is correct for ' + name);
+    seen.push(name);
+    p += 46 + nameLen;
+  }
+  assert.deepEqual(seen.sort(), files.map(f => f.name).sort());
+  assert.deepEqual([...B.zipStore([]).slice(0, 4)], [0x50, 0x4b, 0x05, 0x06], 'empty input → bare EOCD');
 });
 
 await Promise.all(pending);

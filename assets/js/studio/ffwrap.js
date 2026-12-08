@@ -70,7 +70,10 @@ export async function writeFile(name, data) { const inst = await loadEngine(); r
 export async function readFile(name) { const inst = await loadEngine(); return inst.readFile(name); }
 export async function deleteFile(name) { const inst = await loadEngine(); try { return await inst.deleteFile(name); } catch (e) { return false; } }
 
-/* Probe the filter list once (decides ASS burn-in vs PNG-overlay captions). */
+/* Probe the filter list once (informational only — the headless proof
+   logs it. Caption burn-in does NOT depend on it: the wasm core ships
+   no fonts, so libass renders nothing even when `subtitles` is listed,
+   and captions always use the PNG-overlay path in studio.js). */
 export async function probeFilters() {
   if (filtersCache) return filtersCache;
   const inst = await loadEngine();

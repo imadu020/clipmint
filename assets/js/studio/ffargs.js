@@ -16,13 +16,18 @@ export function extractAudioArgs(srcName, outName, capSec = 3600) {
      srcName, outName, start, dur,
      crop: {w,h,x,y},                 // from core.cropGeometry
      hasAudio,                        // false → a silent track is generated
-     assName | null,                  // caption burn-in via libass
      hookPng | null,                  // full-frame PNG shown for the first 2s
-     captionPngs: [{name,start,end}]  // PNG fallback captions (clip-relative)
+     captionPngs: [{name,start,end}]  // caption burn-in: per-word PNG overlays
    }
+   There is deliberately NO libass/subtitles option: the pinned
+   @ffmpeg/core wasm ships no fonts, so its `subtitles` filter renders
+   nothing while reporting success — captions silently vanished from
+   exports (Phase-1 review). PNG overlays are drawn by the app itself,
+   so they cannot silently no-op.
    Input order is fixed: 0 = source, then hook PNG, then caption PNGs,
    then (only when !hasAudio) a lavfi silent-audio input. */
 export function shortArgs(o) {
+  const outW = o.outW || OUT_W, outH = o.outH || OUT_H;   // 720×1280 default; 1080×1920 quality option
   const args = ['-ss', String(round3s(o.start)), '-i', o.srcName];
   let hookIdx = -1;
   const capIdx = [];
@@ -34,9 +39,8 @@ export function shortArgs(o) {
     args.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
   }
   const c = o.crop;
-  const fc = [`[0:v]crop=${c.w}:${c.h}:${c.x}:${c.y},scale=${OUT_W}:${OUT_H},setsar=1,fps=30,format=yuv420p[v0]`];
+  const fc = [`[0:v]crop=${c.w}:${c.h}:${c.x}:${c.y},scale=${outW}:${outH},setsar=1,fps=30,format=yuv420p[v0]`];
   let v = '[v0]';
-  if (o.assName) { fc.push(`${v}subtitles=${o.assName}[vsub]`); v = '[vsub]'; }
   if (hookIdx >= 0) { fc.push(`${v}[${hookIdx}:v]overlay=0:0:enable='between(t,0,2)'[vhook]`); v = '[vhook]'; }
   (o.captionPngs || []).forEach((p, i) => {
     const out = `[vcap${i}]`;

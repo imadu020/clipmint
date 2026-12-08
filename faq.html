@@ -2,38 +2,143 @@
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FAQ — Is It Free, Privacy, How Moments Are Picked | ClipMint</title>
-<meta name="description" content="ClipMint Studio FAQ: is it really free, do your files leave your device, how the 3 best moments are chosen, which formats work, caption options, video length and quality — answered straight.">
+<meta name="description" content="ClipMint FAQ: is it really free, do files leave your device, how best moments are chosen, formats, captions, video length and quality — answered straight.">
 <meta property="og:title" content="FAQ — Is It Free, Privacy, How Moments Are Picked | ClipMint">
-<meta property="og:description" content="ClipMint Studio FAQ: is it really free, do your files leave your device, how the 3 best moments are chosen, which formats work, caption options, video length and quality — answered straight.">
+<meta property="og:description" content="ClipMint FAQ: is it really free, do files leave your device, how best moments are chosen, formats, captions, video length and quality — answered straight.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://clipmint-580.pages.dev/faq.html">
-<link rel="canonical" href="https://clipmint-580.pages.dev/faq.html">
+<meta property="og:url" content="https://clipmint-580.pages.dev/faq">
+<link rel="canonical" href="https://clipmint-580.pages.dev/faq">
+<meta property="og:image" content="https://clipmint-580.pages.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FAQ — Is It Free, Privacy, How Moments Are Picked | ClipMint">
+<meta name="twitter:description" content="ClipMint FAQ: is it really free, do files leave your device, how best moments are chosen, formats, captions, video length and quality — answered straight.">
+<meta name="twitter:image" content="https://clipmint-580.pages.dev/assets/og.png">
+
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "FAQPage",
+ "mainEntity": [
+  {
+   "@type": "Question",
+   "name": "Is ClipMint Studio really free?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes — completely. No card, no account, no time limit, no watermark. The Studio is supported by the ads on this site, not by charging creators. Use it as often as you like."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Do my files leave my device?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "No. The Studio runs 100% in your browser using FFmpeg.wasm: your video is read locally, processed locally and the finished Short downloads straight from your own browser. ClipMint has no server and receives nothing. The video file itself never leaves your device and is gone when you close the tab. Your project settings and export history save only in this browser's local storage, on this device — you can clear them any time from the Studio page or your browser settings."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How are the best moments chosen?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "The Studio analyses your video's loudness, motion and scene changes, then scores every possible 30–60 second window: energetic, loud, moving passages with strong openings score highest; silent or still stretches score lowest. The best non-overlapping windows — up to three — become your candidates — you pick the one you like (1, 2 or 3), fine-tune it, and export."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Can I choose my own moment instead?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Yes. After picking any candidate — or even without analysing — drag the Start and End sliders to any part of the video. The automatic picks are a starting point, not a cage."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Which formats can I upload?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "MP4, WebM and MOV work best; anything your browser itself can play usually works. Files under ~500 MB are recommended — the processing happens in your browser's memory, so very large files depend on your device."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "What do I get at the end?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "A vertical 720×1280 MP4 (H.264 + AAC) with your chosen crop, the hook title over the first 2 seconds and word-by-word captions burned in (timed from your pasted script, or captured by speech) — ready to post to YouTube Shorts, Instagram Reels or TikTok. You can also save a JPG thumbnail of any frame with your exact crop."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How do captions work?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "Two ways. Paste your script and the Studio times it word by word across your clip. Or use speech captions: your browser's recogniser listens through your microphone while the moment plays out loud (Chrome on desktop works best) — it cannot read the file directly, and in Chrome the recogniser is Google's speech service. Either way the captions are burned into the exported video, with the spoken word highlighted."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "How long can my video be?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "There is no hard limit — podcasts and streams of an hour or more analyse fine on a typical laptop. Each Short you export is a 30–60 second moment (you can trim shorter or a little longer with the sliders)."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Why does the first run take a moment to start?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "The video engine (~32 MB) downloads once, the first time you analyse or export, and your browser caches it after that. Processing speed then depends on your device — a 45-second Short typically renders in a few minutes on a laptop."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Who owns the Shorts I make?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "You do — 100%. Your footage and everything you make from it are yours to post and monetise. We never see it, so we could not claim it if we wanted to."
+   }
+  },
+  {
+   "@type": "Question",
+   "name": "Is the Studio better than YouTube's clip button?",
+   "acceptedAnswer": {
+    "@type": "Answer",
+    "text": "YouTube's built-in clip button makes a manual cut only: no captions, no vertical reframe, no hook title. The Studio finds the moments automatically, reframes to 9:16 with pan and zoom, adds word-by-word captions and a hook — and your file stays on your device. The comparison table is on the Studio page."
+   }
+  }
+ ]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/motion.css">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg"><link rel="icon" type="image/x-icon" href="favicon.ico"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png"><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 </head><body>
-<header class="topbar"><a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.svg" alt="" width="34" height="34">Clip<span>Mint</span></a>
-<nav><a href="index.html">Home</a><a href="index.html#make">Make Shorts</a><a href="tools.html">Free Tools</a><a href="samples.html">Samples</a><a href="faq.html" class=active>FAQ</a></nav>
-<a class="cta small" href="index.html#make">Make Shorts — Free</a></header>
+<header class="topbar"><a class="logo" href="/"><img class="logo-mark" src="assets/logo.svg" alt="" width="34" height="34">Clip<span>Mint</span></a>
+<nav><a href="/">Home</a><a href="/#studio">Make Shorts</a><a href="/tools">Free Tools</a><a href="/samples">Samples</a><a href="/faq" class=active>FAQ</a></nav>
+<a class="cta small" href="/#studio">Make Shorts — Free</a></header>
 <aside class="ad-rail rail-left" aria-label="Advertisement"><div class="ad-slot" data-slot="rail-left"></div></aside>
 <aside class="ad-rail rail-right" aria-label="Advertisement"><div class="ad-slot" data-slot="rail-right"></div></aside>
 <main>
 
-<section class="hero slim"><p class="eyebrow">FAQ</p><h1>Questions, answered straight</h1></section>
+<section class="hero slim"><p class="eyebrow" data-reveal>FAQ</p><h1 data-reveal>Questions, answered straight</h1></section>
 <section class="faq">
-<h3>Is ClipMint Studio really free?</h3><p>Yes — completely. No card, no account, no time limit, no watermark. The Studio is supported by the ads on this site, not by charging creators. Use it as often as you like.</p>
-<h3>Do my files leave my device?</h3><p>No. The Studio runs 100% in your browser using FFmpeg.wasm: your video is read locally, processed locally and the finished Short downloads straight from your own browser. ClipMint has no server and receives nothing. Close the tab and everything is gone.</p>
-<h3>How are the 3 best moments chosen?</h3><p>The Studio analyses your video's loudness, motion and scene changes, then scores every possible 30–60 second window: energetic, loud, moving passages with strong openings score highest; silent or still stretches score lowest. The three best non-overlapping windows become your candidates — you pick the one you like (1, 2 or 3), fine-tune it, and export.</p>
-<h3>Can I choose my own moment instead?</h3><p>Yes. After picking any candidate — or even without analysing — drag the Start and End sliders to any part of the video. The automatic picks are a starting point, not a cage.</p>
-<h3>Which formats can I upload?</h3><p>MP4, WebM and MOV work best; anything your browser itself can play usually works. Files under ~500 MB are recommended — the processing happens in your browser's memory, so very large files depend on your device.</p>
-<h3>What do I get at the end?</h3><p>A vertical 720×1280 MP4 (H.264 + AAC) with your chosen crop, the hook title over the first 2 seconds and word-by-word captions burned in — ready to post to YouTube Shorts, Instagram Reels or TikTok. You can also save a JPG thumbnail of any frame with your exact crop.</p>
-<h3>How do captions work?</h3><p>Two ways. Paste your script and the Studio times it word by word across your clip. Or use speech captions: your browser's recogniser listens through your microphone while the moment plays out loud (Chrome on desktop works best) — it cannot read the file directly, and in Chrome the recogniser is Google's speech service. Either way the captions are burned into the exported video, with the spoken word highlighted.</p>
-<h3>How long can my video be?</h3><p>There is no hard limit — podcasts and streams of an hour or more analyse fine on a typical laptop. Each Short you export is a 30–60 second moment (you can trim shorter or a little longer with the sliders).</p>
-<h3>Why does the first run take a moment to start?</h3><p>The video engine (~32 MB) downloads once, the first time you analyse or export, and your browser caches it after that. Processing speed then depends on your device — a 45-second Short typically renders in a few minutes on a laptop.</p>
-<h3>Who owns the Shorts I make?</h3><p>You do — 100%. Your footage and everything you make from it are yours to post and monetise. We never see it, so we could not claim it if we wanted to.</p>
-<h3>Is the Studio better than YouTube's clip button?</h3><p>YouTube's built-in clip button makes a manual cut only: no captions, no vertical reframe, no hook title. The Studio finds the moments automatically, reframes to 9:16 with pan and zoom, adds word-by-word captions and a hook — and your file stays on your device. The comparison table is on the Studio page.</p>
+<h2 data-reveal>Is ClipMint Studio really free?</h2><p data-reveal>Yes — completely. No card, no account, no time limit, no watermark. The Studio is supported by the ads on this site, not by charging creators. Use it as often as you like.</p>
+<h2 data-reveal>Do my files leave my device?</h2><p data-reveal>No. The Studio runs 100% in your browser using FFmpeg.wasm: your video is read locally, processed locally and the finished Short downloads straight from your own browser. ClipMint has no server and receives nothing. The video file itself never leaves your device and is gone when you close the tab. Your project settings and export history save only in this browser's local storage, on this device — you can clear them any time from the Studio page or your browser settings.</p>
+<h2 data-reveal>How are the best moments chosen?</h2><p data-reveal>The Studio analyses your video's loudness, motion and scene changes, then scores every possible 30–60 second window: energetic, loud, moving passages with strong openings score highest; silent or still stretches score lowest. The best non-overlapping windows — up to three — become your candidates — you pick the one you like (1, 2 or 3), fine-tune it, and export.</p>
+<h2 data-reveal>Can I choose my own moment instead?</h2><p data-reveal>Yes. After picking any candidate — or even without analysing — drag the Start and End sliders to any part of the video. The automatic picks are a starting point, not a cage.</p>
+<h2 data-reveal>Which formats can I upload?</h2><p data-reveal>MP4, WebM and MOV work best; anything your browser itself can play usually works. Files under ~500 MB are recommended — the processing happens in your browser's memory, so very large files depend on your device.</p>
+<h2 data-reveal>What do I get at the end?</h2><p data-reveal>A vertical 720×1280 MP4 (H.264 + AAC) with your chosen crop, the hook title over the first 2 seconds and word-by-word captions burned in (timed from your pasted script, or captured by speech) — ready to post to YouTube Shorts, Instagram Reels or TikTok. You can also save a JPG thumbnail of any frame with your exact crop.</p>
+<h2 data-reveal>How do captions work?</h2><p data-reveal>Two ways. Paste your script and the Studio times it word by word across your clip. Or use speech captions: your browser's recogniser listens through your microphone while the moment plays out loud (Chrome on desktop works best) — it cannot read the file directly, and in Chrome the recogniser is Google's speech service. Either way the captions are burned into the exported video, with the spoken word highlighted.</p>
+<h2 data-reveal>How long can my video be?</h2><p data-reveal>There is no hard limit — podcasts and streams of an hour or more analyse fine on a typical laptop. Each Short you export is a 30–60 second moment (you can trim shorter or a little longer with the sliders).</p>
+<h2 data-reveal>Why does the first run take a moment to start?</h2><p data-reveal>The video engine (~32 MB) downloads once, the first time you analyse or export, and your browser caches it after that. Processing speed then depends on your device — a 45-second Short typically renders in a few minutes on a laptop.</p>
+<h2 data-reveal>Who owns the Shorts I make?</h2><p data-reveal>You do — 100%. Your footage and everything you make from it are yours to post and monetise. We never see it, so we could not claim it if we wanted to.</p>
+<h2 data-reveal>Is the Studio better than YouTube's clip button?</h2><p data-reveal>YouTube's built-in clip button makes a manual cut only: no captions, no vertical reframe, no hook title. The Studio finds the moments automatically, reframes to 9:16 with pan and zoom, adds word-by-word captions and a hook — and your file stays on your device. The comparison table is on the Studio page.</p>
 </section>
 
 </main>
@@ -45,10 +150,11 @@
 <a href="https://subtitleflow-ai.pages.dev" target="_blank" rel="noopener">SubtitleFlow</a>
 <a href="https://webmintpk.pages.dev" target="_blank" rel="noopener">WebMint — all our sites</a>
 <a href="https://dreamlandhd.pages.dev" target="_blank" rel="noopener">Dreamland</a><a href="/#all-our-websites">All our websites</a></div>
-<div><strong>Start</strong><a href="index.html#make">Make Shorts</a><a href="tools.html">Free Tools</a><a href="samples.html">Samples</a><a href="faq.html">FAQ</a></div>
+<div><strong>Start</strong><a href="/#studio">Make Shorts</a><a href="/tools">Free Tools</a><a href="/samples">Samples</a><a href="/faq">FAQ</a></div>
 </div>
 <p class="fine">ClipMint Studio runs entirely in your browser (FFmpeg.wasm, LGPL). Your videos are never uploaded. Samples show our own channel work — we never publish fake client results.</p>
 </footer>
 <script src="assets/js/ads.js"></script>
 <script src="assets/app.js"></script>
+<script defer src="assets/motion.js"></script>
 </body></html>

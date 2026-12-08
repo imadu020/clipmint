@@ -2,9 +2,9 @@
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ClipMint — Free Shorts Maker in Your Browser | Upload a Video, Get Shorts</title>
-<meta name="description" content="ClipMint is a free Shorts maker that runs in your browser: upload a long video, it finds the 3 best moments, you pick one, and download a captioned vertical Short. No sign-up, no uploads to a server — your file never leaves your device.">
+<meta name="description" content="Free Shorts maker in your browser: drop in a long video, pick from up to 3 best moments, and download a captioned vertical Short. No sign-up, no uploads.">
 <meta property="og:title" content="ClipMint — Free Shorts Maker in Your Browser">
-<meta property="og:description" content="Upload a long video → get finished Shorts here. Automatic best moments, word-by-word captions, smart 9:16 crop. 100% in your browser; your file never leaves your device.">
+<meta property="og:description" content="Drop in a long video and get a finished Short: up to 3 best moments, smart 9:16 crop, and captions timed word-by-word from your pasted script. 100% in your browser.">
 <meta property="og:type" content="website">
 <meta name="google-site-verification" content="4cG-Xgdo_r61ClE7yeh8MrbAPYSqcxFUXi9z2Y-alfo">
 <meta name="msvalidate.01" content="1E87C6B7FD19545AFC1FB12AB9DDC39A">
@@ -15,47 +15,48 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ClipMint — Free Shorts Maker in Your Browser">
-<meta name="twitter:description" content="Upload a long video → get finished Shorts here. Automatic best moments, word-by-word captions, smart 9:16 crop. 100% in your browser; your file never leaves your device.">
+<meta name="twitter:description" content="Drop in a long video and get a finished Short: up to 3 best moments, smart 9:16 crop, and captions timed word-by-word from your pasted script. 100% in your browser.">
 <meta name="twitter:image" content="https://clipmint-580.pages.dev/assets/og.png">
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "ClipMint", "url": "https://clipmint-580.pages.dev/", "description": "ClipMint is a free Shorts maker that runs in your browser: upload a long video, it finds the 3 best moments, you pick one, and download a captioned vertical Short. No sign-up, no uploads to a server — your file never leaves your device."}, {"@type": "SoftwareApplication", "name": "ClipMint", "url": "https://clipmint-580.pages.dev/studio.html", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser", "description": "ClipMint Studio turns a long video into a vertical Short right in your browser: automatic best moments, word-by-word captions, smart 9:16 crop and hook titles. Free, no sign-up — your video never leaves your device.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}
+{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "ClipMint", "url": "https://clipmint-580.pages.dev/", "description": "ClipMint is a free Shorts maker that runs in your browser: upload a long video, it finds up to 3 best moments, you pick one, and download a captioned vertical Short. No sign-up, no uploads to a server — your file never leaves your device."}, {"@type": "SoftwareApplication", "name": "ClipMint", "url": "https://clipmint-580.pages.dev/studio", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser", "description": "ClipMint Studio turns a long video into a vertical Short right in your browser: automatic best moments, word-by-word captions, smart 9:16 crop and hook titles. Free, no sign-up — your video never leaves your device.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}]}
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/motion.css">
 <link rel="stylesheet" href="assets/studio.css">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg"><link rel="icon" type="image/x-icon" href="favicon.ico"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png"><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
 </head><body>
-<header class="topbar"><a class="logo" href="index.html"><img class="logo-mark" src="assets/logo.svg" alt="" width="34" height="34">Clip<span>Mint</span></a>
-<nav><a href="index.html" class=active>Home</a><a href="studio.html">Make Shorts</a><a href="tools.html">Free Tools</a><a href="samples.html">Samples</a><a href="faq.html">FAQ</a></nav>
-<a class="cta small" href="#make">Make Shorts — Free</a></header>
+<header class="topbar"><a class="logo" href="/"><img class="logo-mark" src="assets/logo.svg" alt="" width="34" height="34">Clip<span>Mint</span></a>
+<nav><a href="/" class=active>Home</a><a href="/studio">Make Shorts</a><a href="/tools">Free Tools</a><a href="/samples">Samples</a><a href="/faq">FAQ</a></nav>
+<a class="cta small" href="#studio">Make Shorts — Free</a></header>
 <aside class="ad-rail rail-left" aria-label="Advertisement"><div class="ad-slot" data-slot="rail-left"></div></aside>
 <aside class="ad-rail rail-right" aria-label="Advertisement"><div class="ad-slot" data-slot="rail-right"></div></aside>
 <main>
 <div id="make"></div>
 <section class="hero home-hero"><div class="hero-grid">
 <div class="hero-copy">
-<p class="eyebrow">Free Shorts maker</p>
-<h1>Make Shorts right here — free, in your browser.</h1>
-<p class="lede">Drop in a long video and ClipMint finds its <strong>3 best moments</strong>, reframes one vertical with word-by-word captions and a hook title, and hands you a finished Short.</p>
-<p class="launch-note"><strong>Private by design:</strong> everything runs 100% in your browser on your own device. Your video is never uploaded to any server — ClipMint does not even have one. Close the tab and the file is gone.</p>
-<p class="fine" id="status">Pick a video to start — the maker is right below.</p>
-<div class="hero-stats">
-<div><strong>3</strong><span>best moments found per video</span></div>
+<p class="eyebrow" data-reveal>Free Shorts maker</p>
+<h1 data-reveal>Make Shorts right here — free, in your browser.</h1>
+<p class="lede" data-reveal>Drop in a long video and ClipMint finds up to <strong>3 best moments</strong>, reframes one vertical, adds word-by-word captions from your pasted script (or your voice) and a hook title, and hands you a finished Short.</p>
+<p class="launch-note" data-reveal><strong>Private by design:</strong> everything runs 100% in your browser on your own device. Your video is never uploaded to any server — ClipMint does not even have one. Close the tab and the file is gone.</p>
+<p class="fine" id="status">Pick a video to start — the Studio is on this page, no sign-up.</p>
+<div class="hero-stats" data-reveal>
+<div><strong>Up to 3</strong><span>best moments found per video</span></div>
 <div><strong>720×1280</strong><span>vertical MP4, ready to post</span></div>
 <div><strong>0</strong><span>uploads — files never leave your device</span></div>
 </div>
 </div>
 <div class="hero-visual">
-<figure class="posterframe"><div class="frame"><img src="assets/samples/gta-gator-thumb.jpg" alt="Frame from the 'Gator in a Store?!' sample Short made with ClipMint" width="720" height="1280"><span class="playbadge"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1 1.5v9l9-4.5z" fill="#fff"/></svg>0:31</span></div><figcaption><strong>“Gator in a Store?!”</strong>A real Short the Studio cut from a long video.</figcaption></figure>
-<figure class="posterframe"><div class="frame"><img src="assets/samples/false-memory-thumb.jpg" alt="Frame from the '100% Certain. Wrong Man.' sample Short made with ClipMint" width="720" height="1280"><span class="playbadge"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1 1.5v9l9-4.5z" fill="#fff"/></svg>0:41</span></div><figcaption><strong>“100% Certain. Wrong Man.”</strong>Hook title and word-by-word captions, burned in.</figcaption></figure>
+<figure class="posterframe" data-reveal="settle"><div class="frame"><img src="assets/samples/gta-gator-thumb.jpg" alt="Frame from the 'Gator in a Store?!' sample Short made with ClipMint" width="720" height="1280"><span class="playbadge"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1 1.5v9l9-4.5z" fill="#fff"/></svg>0:31</span></div><figcaption><strong>“Gator in a Store?!”</strong>A real Short made with ClipMint from a long video.</figcaption></figure>
+<figure class="posterframe" data-reveal="settle"><div class="frame"><img src="assets/samples/false-memory-thumb.jpg" alt="Frame from the '100% Certain. Wrong Man.' sample Short made with ClipMint" width="720" height="1280"><span class="playbadge"><svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1 1.5v9l9-4.5z" fill="#fff"/></svg>0:41</span></div><figcaption><strong>“100% Certain. Wrong Man.”</strong>Hook title and word-by-word captions, burned in.</figcaption></figure>
 </div>
-<p class="hero-visual-note fine">Real output from the free Studio — <a href="samples.html">watch the full samples</a>.</p>
+<p class="hero-visual-note fine" data-reveal>Real Shorts made with ClipMint, in the same 720×1280 format the Studio exports — <a href="/samples">watch the full samples</a>.</p>
 </div></section>
 
-<section class="tool"><p class="eyebrow">The Studio · Step 1</p><h2>1 · Add your video</h2>
+<section class="tool" id="studio"><p class="eyebrow">The Studio · Step 1</p><h2>1 · Add your video</h2>
 <div class="dropzone" id="drop" tabindex="0" role="button" aria-label="Choose a video file">
 <strong>Drag &amp; drop your video here</strong>
 <p>or click to choose a file — MP4, WebM or MOV. Works best under ~500 MB; long videos are fine, very large files depend on your device's memory.</p>
@@ -81,8 +82,8 @@
 </section>
 
 <section class="tool"><p class="eyebrow">The Studio · Step 2</p><h2>2 · Find the best moments</h2>
-<p>Studio listens to the loudness, watches the motion and scene changes, and scores every possible 30–60 second window — the strongest three become your candidate Shorts.</p>
-<button class="cta" id="analyseBtn" type="button" disabled>Find my 3 best moments</button>
+<p>Studio listens to the loudness, watches the motion and scene changes, and scores every possible 30–60 second window — the strongest windows — up to three — become your candidate Shorts.</p>
+<button class="cta" id="analyseBtn" type="button" disabled>Find my best moments</button>
 <div class="progress"><div id="analyseBar"></div></div>
 <p class="fine" id="analyseStatus">The video engine (~32 MB) downloads once, the first time you analyse or export.</p>
 <div class="ad-slot ad-inflow" data-slot="processing"></div>
@@ -147,8 +148,8 @@
 
 <section class="tool"><p class="eyebrow">The Studio · Step 5</p><h2>5 · Your Short — download it</h2>
 <p>Renders a 720×1280 MP4 (H.264) with your crop, hook title and captions burned in — ready for Shorts, Reels and TikTok.</p>
-<video id="resultVideo" controls playsinline hidden></video>
 <div class="ad-slot ad-inflow" data-slot="result-top"></div>
+<video id="resultVideo" controls playsinline hidden></video>
 <button class="cta" id="exportBtn" type="button">Export MP4 — 720×1280</button>
 <button class="cta ghost" id="batchBtn" type="button">Export all moments (batch)</button>
 <button class="cta ghost" id="thumbBtn" type="button">Save thumbnail (JPG)</button>
@@ -156,7 +157,6 @@
 <p class="fine" id="exportStatus"></p>
 <p class="fine" id="batchStatus"></p>
 <a class="cta" id="dlLink" href="#" download="clipmint-short.mp4" hidden>⬇ Download your Short</a>
-<div class="ad-slot ad-inflow" data-slot="result-bottom"></div>
 </section>
 
 <section class="tool" id="historySection" hidden><p class="eyebrow">On this device</p><h2>Your exports on this device</h2>
@@ -164,17 +164,17 @@
 <div class="out" id="historyList"></div>
 <button class="cta ghost" id="historyClearBtn" type="button">Clear export history</button>
 </section>
-<section class="followfb"><p class="eyebrow">Community</p><h2>Follow us on Facebook</h2>
+<section class="followfb" data-reveal><p class="eyebrow">Community</p><h2>Follow us on Facebook</h2>
 <p>New features, sample Shorts and creator tips — on the WebMint Facebook Page.</p>
 <a class="cta" href="https://www.facebook.com/webmint.pk/" target="_blank" rel="noopener">Follow us on Facebook</a></section>
 
-<section class="closing"><p class="eyebrow">Free · In your browser</p>
-<h2>Make Shorts right here — free, in your browser.</h2>
-<p>Your next Short is one long video away: the Studio finds the moment, frames it, captions it and renders it — on your device, not ours.</p>
-<a class="cta" href="#make">Make Shorts — Free</a>
+<section class="closing" data-reveal><p class="eyebrow">Free · In your browser</p>
+<h2>Your next Short is five steps away</h2>
+<p>Your next Short is one long video away: the Studio finds the moment, frames it, adds captions from your script and renders it — on your device, not ours.</p>
+<a class="cta" href="#studio">Make Shorts — Free</a>
 <p class="fine">No sign-up, no uploads, no watermark. Your video never leaves your device — close the tab and the file is gone.</p>
 </section>
-<section id="all-our-websites"><p class="eyebrow">The fleet</p><h2>All our websites</h2><div class="fleetgrid"><div class="fleetgroup"><h3>Study & Scholarships</h3><a href="https://web.scholarpath.workers.dev"><strong>ScholarPath</strong> — Scholarships for Pakistani students</a><a href="https://scholarship-deadline-wire.pages.dev"><strong>Scholarship Deadline Wire</strong> — Verified scholarship deadlines, dated</a><a href="https://meritwala.pages.dev"><strong>Meritwala</strong> — MDCAT merit calculator</a><a href="https://gradehisab.pages.dev"><strong>GradeHisab</strong> — GPA & CGPA calculator</a><a href="https://typingtesthub.pages.dev"><strong>Typing Test Hub</strong> — Typing speed test & courses</a><a href="https://fundsproof.pages.dev"><strong>FundsProof</strong> — Proof-of-funds calculator for visas</a></div><div class="fleetgroup"><h3>Travel & Visas</h3><a href="https://eta-atlas.pages.dev"><strong>ETA Atlas</strong> — ETA, ESTA & ETIAS checker</a><a href="https://arrival-atlas.pages.dev"><strong>Arrival Atlas</strong> — Digital arrival forms guide</a><a href="https://travel-rules-wire.pages.dev"><strong>Travel Rules Wire</strong> — Travel rules, dated changes</a><a href="https://citizenship-atlas.pages.dev"><strong>Descent Atlas</strong> — Citizenship by descent checker</a><a href="https://work-abroad-finder.pages.dev"><strong>Work-Abroad Finder</strong> — Work abroad by passport & age</a><a href="https://uae-fines-hub.pages.dev"><strong>UAE Fines Hub</strong> — UAE fines & overstay costs</a><a href="https://gulf-settlement-wire.pages.dev"><strong>Gulf Settlement Wire</strong> — Gulf gratuity & settlement rights</a><a href="https://paperchain.pages.dev"><strong>PaperChain</strong> — Apostille & attestation chain builder</a><a href="https://canipackit.pages.dev"><strong>CanIPackIt</strong> — Food & customs packing checker</a><a href="https://family-rights-atlas.pages.dev"><strong>Family Rights Atlas</strong> — Spouse & dependant rights abroad</a><a href="https://certroute.pages.dev"><strong>CertRoute</strong> — Vaccine certificate checker</a></div><div class="fleetgroup"><h3>Creator Tools</h3><a href="https://creatorsflow-ai.pages.dev"><strong>CreatorFlow</strong> — Free tools for YouTubers</a><a href="https://subtitleflow-ai.pages.dev"><strong>SubtitleFlow</strong> — Subtitle tools & converters</a><a href="https://creator-money-wire.pages.dev"><strong>Creator Money Wire</strong> — YouTube pay & policy news</a><a href="https://yt-earnings.pages.dev"><strong>YT Earnings</strong> — YouTube money calculator</a><a href="https://pricemydeal.pages.dev"><strong>PriceMyDeal</strong> — Brand-deal price calculator</a><a href="https://cutmint.pages.dev"><strong>CutMint</strong> — Auto video editor in your browser</a><a href="https://soundmint-b7t.pages.dev"><strong>SoundMint</strong> — Beat maker & voice studio</a><a href="https://toonmint.pages.dev"><strong>ToonMint</strong> — Cartoon & animation maker</a><a href="https://photomint.pages.dev"><strong>PhotoMint</strong> — Photo editor & ID photos</a><a href="https://guestmint.pages.dev"><strong>GuestMint</strong> — Record podcast guests remotely</a></div><div class="fleetgroup"><h3>Money & Pakistan Tools</h3><a href="https://pakcalc.pages.dev"><strong>PakCalc</strong> — Pakistan income tax calculator</a><a href="https://bijlihisab.pages.dev"><strong>BijliHisab</strong> — Electricity bill calculator</a><a href="https://phonehisab.pages.dev"><strong>PhoneHisab</strong> — Mobile PTA tax calculator</a></div><div class="fleetgroup"><h3>Everyday Tools</h3><a href="https://datafileworkbench.pages.dev"><strong>Data File Workbench</strong> — Convert & clean data files</a><a href="https://pdftoolshub.pages.dev"><strong>PDF Tools Hub</strong> — PDF tools in your browser</a><a href="https://imagetoolshub-38j.pages.dev"><strong>Image Tools Hub</strong> — Image tools in your browser</a><a href="https://texttoolshub.pages.dev"><strong>Text Tools Hub</strong> — Word counter & text tools</a><a href="https://draftmint.pages.dev"><strong>DraftMint</strong> — Writing tools & word finder</a><a href="https://datemint.pages.dev"><strong>Datemint</strong> — Age & date calculators</a><a href="https://qraftly.pages.dev"><strong>Qraftly</strong> — QR code maker</a><a href="https://pehchanphoto.pages.dev"><strong>PehchanPhoto</strong> — ID photo maker</a></div><div class="fleetgroup"><h3>Fun & Entertainment</h3><a href="https://playpocket.pages.dev"><strong>Playpocket</strong> — 200 free browser games</a><a href="https://dreamlandhd.pages.dev"><strong>Dreamland</strong> — Free legal movies & anime</a><a href="https://dreamland-audio.pages.dev"><strong>Dreamland Audio</strong> — Free audiobooks read aloud</a><a href="https://animint.pages.dev"><strong>AniMint</strong> — Anime charts, seasons & manga</a><a href="https://anime-watch-order-wire.pages.dev"><strong>Anime Watch-Order Wire</strong> — Anime watch orders & filler skips</a><a href="https://whirlpop.pages.dev"><strong>Whirlpop</strong> — Spin wheel & name picker</a><a href="https://partymint.pages.dev"><strong>PartyMint</strong> — Multiplayer party games on phones</a></div><div class="fleetgroup"><h3>Hub</h3><a href="https://webmintpk.pages.dev"><strong>WebMint</strong> — All our sites in one hub</a></div></div></section>
+<section id="all-our-websites"><p class="eyebrow">The fleet</p><h2>All our websites</h2><div class="fleetgrid"><div class="fleetgroup" data-reveal><h3>Study & Scholarships</h3><a href="https://web.scholarpath.workers.dev"><strong>ScholarPath</strong> — Scholarships for Pakistani students</a><a href="https://scholarship-deadline-wire.pages.dev"><strong>Scholarship Deadline Wire</strong> — Verified scholarship deadlines, dated</a><a href="https://meritwala.pages.dev"><strong>Meritwala</strong> — MDCAT merit calculator</a><a href="https://gradehisab.pages.dev"><strong>GradeHisab</strong> — GPA & CGPA calculator</a><a href="https://typingtesthub.pages.dev"><strong>Typing Test Hub</strong> — Typing speed test & courses</a><a href="https://fundsproof.pages.dev"><strong>FundsProof</strong> — Proof-of-funds calculator for visas</a></div><div class="fleetgroup" data-reveal><h3>Travel & Visas</h3><a href="https://eta-atlas.pages.dev"><strong>ETA Atlas</strong> — ETA, ESTA & ETIAS checker</a><a href="https://arrival-atlas.pages.dev"><strong>Arrival Atlas</strong> — Digital arrival forms guide</a><a href="https://travel-rules-wire.pages.dev"><strong>Travel Rules Wire</strong> — Travel rules, dated changes</a><a href="https://citizenship-atlas.pages.dev"><strong>Descent Atlas</strong> — Citizenship by descent checker</a><a href="https://work-abroad-finder.pages.dev"><strong>Work-Abroad Finder</strong> — Work abroad by passport & age</a><a href="https://uae-fines-hub.pages.dev"><strong>UAE Fines Hub</strong> — UAE fines & overstay costs</a><a href="https://gulf-settlement-wire.pages.dev"><strong>Gulf Settlement Wire</strong> — Gulf gratuity & settlement rights</a><a href="https://paperchain.pages.dev"><strong>PaperChain</strong> — Apostille & attestation chain builder</a><a href="https://canipackit.pages.dev"><strong>CanIPackIt</strong> — Food & customs packing checker</a><a href="https://family-rights-atlas.pages.dev"><strong>Family Rights Atlas</strong> — Spouse & dependant rights abroad</a><a href="https://certroute.pages.dev"><strong>CertRoute</strong> — Vaccine certificate checker</a></div><div class="fleetgroup" data-reveal><h3>Creator Tools</h3><a href="https://creatorsflow-ai.pages.dev"><strong>CreatorFlow</strong> — Free tools for YouTubers</a><a href="https://subtitleflow-ai.pages.dev"><strong>SubtitleFlow</strong> — Subtitle tools & converters</a><a href="https://creator-money-wire.pages.dev"><strong>Creator Money Wire</strong> — YouTube pay & policy news</a><a href="https://yt-earnings.pages.dev"><strong>YT Earnings</strong> — YouTube money calculator</a><a href="https://pricemydeal.pages.dev"><strong>PriceMyDeal</strong> — Brand-deal price calculator</a><a href="https://cutmint.pages.dev"><strong>CutMint</strong> — Auto video editor in your browser</a><a href="https://soundmint-b7t.pages.dev"><strong>SoundMint</strong> — Beat maker & voice studio</a><a href="https://toonmint.pages.dev"><strong>ToonMint</strong> — Cartoon & animation maker</a><a href="https://photomint.pages.dev"><strong>PhotoMint</strong> — Photo editor & ID photos</a><a href="https://guestmint.pages.dev"><strong>GuestMint</strong> — Record podcast guests remotely</a></div><div class="fleetgroup" data-reveal><h3>Money & Pakistan Tools</h3><a href="https://pakcalc.pages.dev"><strong>PakCalc</strong> — Pakistan income tax calculator</a><a href="https://bijlihisab.pages.dev"><strong>BijliHisab</strong> — Electricity bill calculator</a><a href="https://phonehisab.pages.dev"><strong>PhoneHisab</strong> — Mobile PTA tax calculator</a></div><div class="fleetgroup" data-reveal><h3>Everyday Tools</h3><a href="https://datafileworkbench.pages.dev"><strong>Data File Workbench</strong> — Convert & clean data files</a><a href="https://pdftoolshub.pages.dev"><strong>PDF Tools Hub</strong> — PDF tools in your browser</a><a href="https://imagetoolshub-38j.pages.dev"><strong>Image Tools Hub</strong> — Image tools in your browser</a><a href="https://texttoolshub.pages.dev"><strong>Text Tools Hub</strong> — Word counter & text tools</a><a href="https://draftmint.pages.dev"><strong>DraftMint</strong> — Writing tools & word finder</a><a href="https://datemint.pages.dev"><strong>Datemint</strong> — Age & date calculators</a><a href="https://qraftly.pages.dev"><strong>Qraftly</strong> — QR code maker</a><a href="https://pehchanphoto.pages.dev"><strong>PehchanPhoto</strong> — ID photo maker</a></div><div class="fleetgroup" data-reveal><h3>Fun & Entertainment</h3><a href="https://playpocket.pages.dev"><strong>Playpocket</strong> — 200 free browser games</a><a href="https://dreamlandhd.pages.dev"><strong>Dreamland</strong> — Free legal movies & anime</a><a href="https://dreamland-audio.pages.dev"><strong>Dreamland Audio</strong> — Free audiobooks read aloud</a><a href="https://animint.pages.dev"><strong>AniMint</strong> — Anime charts, seasons & manga</a><a href="https://anime-watch-order-wire.pages.dev"><strong>Anime Watch-Order Wire</strong> — Anime watch orders & filler skips</a><a href="https://whirlpop.pages.dev"><strong>Whirlpop</strong> — Spin wheel & name picker</a><a href="https://partymint.pages.dev"><strong>PartyMint</strong> — Multiplayer party games on phones</a></div><div class="fleetgroup" data-reveal><h3>Hub</h3><a href="https://webmintpk.pages.dev"><strong>WebMint</strong> — All our sites in one hub</a></div></div></section>
 </main>
 <footer>
 <div class="footgrid">
@@ -184,11 +184,12 @@
 <a href="https://subtitleflow-ai.pages.dev" target="_blank" rel="noopener">SubtitleFlow</a>
 <a href="https://webmintpk.pages.dev" target="_blank" rel="noopener">WebMint — all our sites</a>
 <a href="https://dreamlandhd.pages.dev" target="_blank" rel="noopener">Dreamland</a><a href="/#all-our-websites">All our websites</a></div>
-<div><strong>Start</strong><a href="index.html#make">Make Shorts</a><a href="tools.html">Free Tools</a><a href="samples.html">Samples</a><a href="faq.html">FAQ</a></div>
+<div><strong>Start</strong><a href="/#studio">Make Shorts</a><a href="/tools">Free Tools</a><a href="/samples">Samples</a><a href="/faq">FAQ</a></div>
 </div>
 <p class="fine">ClipMint Studio runs entirely in your browser (FFmpeg.wasm, LGPL). Your videos are never uploaded. Samples show our own channel work — we never publish fake client results.</p>
 <p class="fine"><a href="https://araplhn.org/4/ff9ae91e22d8c6cadf8074fa801a6585" target="_blank" rel="sponsored noopener">Sponsored</a></p>
 </footer>
 <script src="assets/js/ads.js"></script>
 <script type="module" src="assets/js/studio/studio.js"></script>
+<script defer src="assets/motion.js"></script>
 </body></html>

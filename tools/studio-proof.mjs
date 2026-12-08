@@ -5,7 +5,12 @@
    export. The downloaded MP4 is then verified with ffprobe, the on-page
    result player must be showing it, and a frame is compared against a
    caption-free reference render (built with the app's own shortArgs
-   through system ffmpeg) to prove overlays burned in. Finally the
+   through system ffmpeg) to prove overlays burned in. A second,
+   stricter check frame-diffs the CAPTION ZONE at a hook-free timestamp
+   (t=10s): the hook PNG is gone by then, so any localised difference
+   there can only be burned-in captions — this is the regression proof
+   for the Phase-1 defect where the libass path rendered nothing and
+   captions silently vanished from exports. Finally the
    homepage (which embeds the same Studio) must load with zero errors.
 
    The sandbox's Chromium cannot reach the public CDN (proxy auth), so the
@@ -169,6 +174,33 @@ run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-ss', '1', '-i', out
 run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-ss', '1', '-i', 'ref.mp4', '-frames:v', '1', 'f_ref.png']);
 const differ = !fs.readFileSync(path.join(W, 'f_short.png')).equals(fs.readFileSync(path.join(W, 'f_ref.png')));
 check('output: hook/captions visibly burned in at t=1s (frame differs from clean render)', differ);
+
+/* Caption-zone proof at a HOOK-FREE timestamp (regression check for the
+   Phase-1 release-blocker). At t=10s the hook overlay (first 2s only)
+   is gone, but the script captions are timed contiguously across the
+   whole moment, so the bottom caption band of the export MUST differ
+   from the caption-free reference of the same moment. A control band
+   higher up (no hook, no captions at t=10s) must stay near-identical,
+   which proves the caption-band difference is the captions themselves
+   and not encoder noise between the wasm and system encodes. On the
+   old code (libass path chosen, no fonts in the wasm core → nothing
+   rendered) the caption band matched the control band and this failed. */
+check('caption proof: picked moment is long enough for a hook-free caption timestamp (t=10s)', pick.len >= 12, pick.len + 's');
+const zonePixels = (file, y, h) => run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-ss', '10', '-i', file, '-frames:v', '1', '-vf', `crop=720:${h}:0:${y},format=gray`, '-f', 'rawvideo', '-']);
+const meanAbsDiff = (a, b) => {
+  const n = Math.min(a.length, b.length);
+  let s = 0;
+  for (let i = 0; i < n; i++) s += Math.abs(a[i] - b[i]);
+  return n ? s / n : 0;
+};
+/* Bold Bottom preset: block sits with its bottom edge 170px above the
+   frame bottom and is ≤ ~150px tall → band y 940..1160 covers it. */
+const capBand = meanAbsDiff(zonePixels(outPath, 940, 220), zonePixels('ref.mp4', 940, 220));
+const ctlBand = meanAbsDiff(zonePixels(outPath, 300, 200), zonePixels('ref.mp4', 300, 200));
+console.log(`  … caption-zone mean|Δ| at t=10s: ${capBand.toFixed(3)} (control band ${ctlBand.toFixed(3)})`);
+check('output: CAPTIONS burned in — caption zone differs from caption-free render at hook-free t=10s',
+  capBand > 3 && capBand > 4 * Math.max(ctlBand, 0.25),
+  `caption band ${capBand.toFixed(3)} vs control band ${ctlBand.toFixed(3)}`);
 
 check('zero page errors across the whole run', errors.length === 0, errors.join(' | '));
 

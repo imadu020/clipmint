@@ -8,9 +8,11 @@
 import { clamp, round3 } from './core.js';
 
 /* ---------- Caption style presets ----------
-   Each preset is a set of REAL rendering parameters consumed by both
-   caption engines: the libass burn-in (core.captionsToAss) and the PNG
-   fallback (studio.captionPng), plus the live preview overlay.
+   Each preset is a set of REAL rendering parameters consumed by the
+   PNG-overlay burn-in (studio.captionPng) and the live preview
+   overlay; core.captionsToAss renders the same parameters as ASS for
+   reference/testing (the wasm engine's libass has no fonts, so the
+   export itself never uses it).
    alignment is the ASS numpad alignment: 2 = bottom-centre,
    8 = top-centre, 5 = dead centre. highlight=false renders every word
    in plain white (no karaoke colour sweep). */
@@ -102,6 +104,65 @@ export async function runBatch(items, renderOne, onItem) {
     }
   }
   return results;
+}
+
+/* ---------- STORE-method ZIP writer (batch export) ----------
+   Batch Shorts download as ONE .zip instead of a drip of files.
+   The entries are already-compressed H.264 MP4s, so the archive
+   STORES them (method 0 — no compression step, no dependency):
+   bytes in, a standards-compliant ZIP out. Pure and unit-tested. */
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+export function crc32(bytes) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+export function zipStore(files) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const pushU16 = (arr, v) => { arr.push(v & 0xFF, (v >>> 8) & 0xFF); };
+  const pushU32 = (arr, v) => { arr.push(v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF); };
+  for (const f of (files || [])) {
+    const name = enc.encode(String(f.name || 'file'));
+    const data = f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data || []);
+    const crc = crc32(data);
+    const local = [];
+    pushU32(local, 0x04034b50); pushU16(local, 20); pushU16(local, 0x0800); // signature, version, UTF-8 flag
+    pushU16(local, 0); pushU16(local, 0); pushU16(local, 0x21);            // method STORE, time 0, date 1980-01-01
+    pushU32(local, crc); pushU32(local, data.length); pushU32(local, data.length);
+    pushU16(local, name.length); pushU16(local, 0);
+    parts.push(new Uint8Array(local), name, data);
+    const cen = [];
+    pushU32(cen, 0x02014b50); pushU16(cen, 20); pushU16(cen, 20);
+    pushU16(cen, 0x0800); pushU16(cen, 0); pushU16(cen, 0); pushU16(cen, 0x21);
+    pushU32(cen, crc); pushU32(cen, data.length); pushU32(cen, data.length);
+    pushU16(cen, name.length); pushU16(cen, 0); pushU16(cen, 0);
+    pushU16(cen, 0); pushU16(cen, 0); pushU32(cen, 0); pushU32(cen, offset);
+    central.push(new Uint8Array(cen), name);
+    offset += local.length + name.length + data.length;
+  }
+  const centralSize = central.reduce((a, c) => a + c.length, 0);
+  const end = [];
+  pushU32(end, 0x06054b50); pushU16(end, 0); pushU16(end, 0);
+  const count = (files || []).length;
+  pushU16(end, count); pushU16(end, count);
+  pushU32(end, centralSize); pushU32(end, offset); pushU16(end, 0);
+  const all = [...parts, ...central, new Uint8Array(end)];
+  const out = new Uint8Array(all.reduce((a, c) => a + c.length, 0));
+  let at = 0;
+  for (const c of all) { out.set(c, at); at += c.length; }
+  return out;
 }
 
 export { clamp };

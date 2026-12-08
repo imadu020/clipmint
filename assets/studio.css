@@ -31,9 +31,10 @@
 .ctl label{display:block;margin:12px 0;font-weight:600}
 .ctl .val{color:var(--brand-light);font-weight:700}
 .radios{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}
-.radios label{font-weight:600;display:flex;gap:7px;align-items:center}
+.radios label{font-weight:600;display:flex;gap:7px;align-items:center;min-height:44px;cursor:pointer}
 .radios input{width:auto;margin:0}
 
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table.cmp{width:100%;border-collapse:collapse;margin:14px 0}
 table.cmp th,table.cmp td{border:1px solid var(--line-soft);padding:11px 13px;text-align:left;vertical-align:top}
 table.cmp th{background:var(--surface);color:#fff}
@@ -49,7 +50,10 @@ table.cmp td.us{background:var(--note-bg)}
 .capoverlay.pos-top{bottom:auto;top:14%}
 .capoverlay.pos-centre{bottom:auto;top:50%;transform:translateY(-50%)}
 .ad-inflow{margin:14px 0}
-.ad-inflow:empty{display:none}
+/* No :empty{display:none} here: the in-flow slots carry their A3 CLS
+   min-height reserve (styles.css) on the empty element itself, before
+   fill. An unfilled slot is removed by ads.js after 4.5s, reserve and
+   all — it must not be hidden early or the reserve cannot work. */
 .followfb{background:var(--surface);border:2px solid var(--brand);border-radius:var(--r-m);box-shadow:var(--sh-1);padding:var(--s3);margin:var(--s3) 0;text-align:center}
 .followfb h2{margin-top:0}
 

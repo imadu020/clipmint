@@ -27,16 +27,33 @@ const num = (v, fallback = 0) => (typeof v === 'number' && isFinite(v) ? v : fal
 const str = (v, cap = MAX_TEXT) => (typeof v === 'string' ? v.slice(0, cap) : '');
 const clampN = (v, a, b, fallback) => Math.min(b, Math.max(a, num(v, fallback)));
 
+/* Score components (core.scoreComponents) ride along with a candidate
+   so a resumed project can still show the honest reason chips for each
+   moment. Anything malformed is dropped, never trusted. */
+function sanitizeParts(p) {
+  if (!p || typeof p !== 'object') return null;
+  const out = {};
+  for (const k of ['loudness', 'peak', 'motion', 'hook', 'scenes', 'silence', 'score']) {
+    const v = num(p[k], NaN);
+    if (!isFinite(v)) return null;
+    out[k] = clampN(v, 0, 1, 0);
+  }
+  return out;
+}
+
 function sanitizeCandidate(c) {
   if (!c || typeof c !== 'object') return null;
   const start = num(c.start, -1), end = num(c.end, -1);
   if (start < 0 || end <= start) return null;
-  return {
+  const out = {
     start: Math.round(start * 1000) / 1000,
     end: Math.round(end * 1000) / 1000,
     score: clampN(c.score, 0, 1, 0),
     rank: Math.max(1, Math.round(num(c.rank, 1)))
   };
+  const parts = sanitizeParts(c.parts);
+  if (parts) out.parts = parts;
+  return out;
 }
 
 /* Captions are kept in the exact {chunks, events} shape core.js builds,
@@ -186,7 +203,8 @@ export function sanitizeHistoryEntry(e) {
     durationSec: Math.round((end - start) * 10) / 10,
     sizeBytes: Math.max(0, Math.round(num(e.sizeBytes))),
     hook: str(e.hook, 300),
-    hasCaptions: e.hasCaptions === true
+    hasCaptions: e.hasCaptions === true,
+    res: str(e.res, 20)   // export frame size, e.g. '720×1280' / '1080×1920' ('' on old entries)
   };
 }
 

@@ -1,0 +1,39 @@
+/* ClipMint — motion layer (Phase 2, interface + motion).
+   "The moment lights up": static content settles in like a highlight
+   being found. Transform/opacity ONLY, one easing family, restrained.
+
+   Safety by construction: every hidden state below is gated behind
+   html.motion, a class that ONLY motion.js adds. No JS (or a failed
+   script) means this file changes nothing and all content is visible. */
+html.motion [data-reveal]{
+  opacity:0;
+  transform:translateY(14px);
+}
+/* Sample Short frames settle with a gentle scale, like a clip
+   dropping into the 9:16 frame. CSS only — no video is touched. */
+html.motion [data-reveal="settle"]{
+  transform:translateY(10px) scale(.965);
+}
+html.motion [data-reveal].in{
+  opacity:1;
+  transform:none;
+}
+@media (prefers-reduced-motion: no-preference){
+  html.motion [data-reveal]{
+    transition:opacity .6s cubic-bezier(.2,1,.2,1),
+               transform .6s cubic-bezier(.2,1,.2,1);
+  }
+  html.motion [data-reveal="settle"]{
+    transition:opacity .7s cubic-bezier(.2,1,.2,1),
+               transform .7s cubic-bezier(.2,1,.2,1);
+  }
+}
+/* Reduced motion: no hidden state, no transition — content is simply
+   there. (motion.js also marks everything .in immediately.) */
+@media (prefers-reduced-motion: reduce){
+  html.motion [data-reveal]{
+    opacity:1;
+    transform:none;
+    transition:none;
+  }
+}

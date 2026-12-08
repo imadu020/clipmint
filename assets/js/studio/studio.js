@@ -2,7 +2,7 @@
    captions → export, 100% in the browser. The uploaded file is only ever
    read locally (object URL + the on-device FFmpeg.wasm FS); nothing is
    uploaded anywhere — ClipMint has no server. */
-import { clamp, round3, fmtTime, fmtClock, escapeHtml, pickMoments, buildCaptions, buildCaptionsFromPhrases, captionsToAss, cropGeometry, hookFromTitle } from './core.js';
+import { clamp, round3, fmtTime, fmtClock, escapeHtml, pickMoments, buildCaptions, buildCaptionsFromPhrases, cropGeometry, hookFromTitle } from './core.js';
 import { shortArgs } from './ffargs.js';
 import * as ffw from './ffwrap.js';
 import { analyseVideo, grabFrame, decodeFileWaveform } from './analysis.js';
@@ -28,8 +28,14 @@ const S = {
   start: 0, end: 0, panX: 0.5, panY: 0.5, zoom: 1, selectedRank: 0,
   captions: null, capMode: 'script', capStyle: B.DEFAULT_PRESET_ID,
   wave: null,
-  speech: null, exporting: false
+  speech: null, exporting: false,
+  outSize: '720'   // export quality: '720' → 720×1280, '1080' → 1080×1920
 };
+
+/* Export frame size for the chosen quality. Overlays (hook + caption
+   PNGs) are drawn at this exact size, so the preview promise — what
+   you see is what exports — holds at both qualities. */
+function outDims() { return S.outSize === '1080' ? { w: 1080, h: 1920 } : { w: 720, h: 1280 }; }
 
 function status(msg) { if (els.status) els.status.textContent = msg; }
 function setBar(bar, frac) { if (bar) bar.style.width = Math.round(clamp(frac, 0, 1) * 100) + '%'; }
@@ -84,7 +90,7 @@ function renderHistory() {
   if (!els.historySection) return;
   els.historySection.hidden = list.length === 0;
   els.historyList.innerHTML = list.map(e =>
-    `<div class="capline"><span>${escapeHtml(fmtWhen(e.at))}</span><span>${escapeHtml(e.fileName)} — ${fmtTime(e.start)} → ${fmtTime(e.end)} · ${e.durationSec}s · ${(e.sizeBytes / 1048576).toFixed(1)} MB · 720×1280 MP4${e.hasCaptions ? ' · captions' : ''}${e.hook ? ` · “${escapeHtml(e.hook)}”` : ''}</span></div>`).join('');
+    `<div class="capline"><span>${escapeHtml(fmtWhen(e.at))}</span><span>${escapeHtml(e.fileName)} — ${fmtTime(e.start)} → ${fmtTime(e.end)} · ${e.durationSec}s · ${(e.sizeBytes / 1048576).toFixed(1)} MB · ${escapeHtml(e.res || '720×1280')} MP4${e.hasCaptions ? ' · captions' : ''}${e.hook ? ` · “${escapeHtml(e.hook)}”` : ''}</span></div>`).join('');
 }
 
 function renderResume() {
@@ -227,7 +233,8 @@ els.drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === '
 
 /* ---------------- Analysis → candidate moments ---------------- */
 els.analyseBtn.addEventListener('click', async () => {
-  if (!S.file || S.exporting) return;
+  if (!S.file) { status('Add a video first — Step 1 above'); return; }
+  if (S.exporting) return;
   els.analyseBtn.disabled = true;
   try {
     els.analyseStatus.textContent = 'Loading the video engine (one-time download, ~32 MB)…';
@@ -251,6 +258,23 @@ els.analyseBtn.addEventListener('click', async () => {
   } finally { els.analyseBtn.disabled = false; }
 });
 
+/* Short, honest reasons for a moment's score, derived from the real
+   score components pickMoments computed (core.scoreComponents) — what
+   the moment actually contains, never a "virality" claim. Candidates
+   restored from a saved project keep their components too
+   (projects.sanitizeCandidate), so the chips survive a resume. */
+function reasonChips(c) {
+  const p = c.parts;
+  if (!p) return '';
+  const chips = [];
+  if (p.loudness >= 0.7) chips.push('Loud and clear');
+  if (p.motion >= 0.6) chips.push('Lots of movement');
+  if (p.hook >= 0.65) chips.push('Strong opening seconds');
+  if (p.scenes >= 0.6) chips.push('Lots of scene changes');
+  if (p.silence <= 0.02 && p.loudness >= 0.4) chips.push('No dead air');
+  return chips.slice(0, 3).join(' · ');
+}
+
 async function renderCandidates() {
   els.candidates.innerHTML = '';
   els.candSection.hidden = S.candidates.length === 0;
@@ -259,11 +283,13 @@ async function renderCandidates() {
   for (const c of S.candidates) {
     const card = document.createElement('div');
     card.className = 'card cand';
+    const chips = reasonChips(c);
     card.innerHTML = `<div class="thumbwrap"><canvas width="216" height="384"></canvas></div>
       <h3>Best moment #${c.rank}</h3>
       <p>${fmtTime(c.start)} → ${fmtTime(c.end)} · ${Math.round(c.end - c.start)}s</p>
       <div class="scorebar"><div style="width:${Math.round(c.score * 100)}%"></div></div>
       <p class="fine">Moment score ${Math.round(c.score * 100)}/100</p>
+      ${chips ? `<p class="fine">${escapeHtml(chips)}</p>` : ''}
       <button class="cta small" type="button">Use this moment</button>`;
     card.querySelector('button').addEventListener('click', () => {
       S.start = c.start; S.end = c.end; S.selectedRank = c.rank;
@@ -326,6 +352,7 @@ els.hookInput.addEventListener('input', e => { els.hookInput.dataset.touched = '
 els.scriptText.addEventListener('input', () => scheduleSave());
 
 els.playBtn.addEventListener('click', () => {
+  if (!S.file) { status('Add a video first — Step 1 above'); return; }
   const v = els.preview;
   if (v.paused) {
     if (v.currentTime < S.start || v.currentTime >= S.end - 0.05) v.currentTime = S.start;
@@ -535,9 +562,8 @@ if (els.bundleInput) els.bundleInput.addEventListener('change', async e => {
   els.fileInput.click();
 });
 
-/* Caption style presets: one choice drives the preview overlay, the
-   libass burn-in and the PNG fallback alike, and is saved with the
-   project. */
+/* Caption style presets: one choice drives the preview overlay and
+   the PNG-overlay burn-in alike, and is saved with the project. */
 function applyCapPreset() {
   if (!els.capOverlay) return;
   const p = B.getCaptionPreset(S.capStyle);
@@ -575,26 +601,31 @@ async function canvasPng(draw, W, H) {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-/* Hook title PNG: big bold text near the top, shown for the first 2s. */
-function hookPng(hook) {
-  return canvasPng((ctx, W, H) => {
-    ctx.font = '800 62px Arial, sans-serif';
+/* Hook title PNG: big bold text near the top, shown for the first 2s.
+   Drawn at the export frame size (k scales the 720-wide design). */
+function hookPng(hook, W = 720, H = 1280) {
+  const k = W / 720;
+  return canvasPng((ctx, w2, h2) => {
+    ctx.font = `800 ${Math.round(62 * k)}px Arial, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const lines = wrapWords(ctx, hook.toUpperCase(), W * 0.88).slice(0, 3);
-    ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+    const lines = wrapWords(ctx, hook.toUpperCase(), w2 * 0.88).slice(0, 3);
+    ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 14 * k; ctx.shadowOffsetY = 4 * k;
     ctx.fillStyle = '#FFFFFF';
-    lines.forEach((l, i) => ctx.fillText(l, W / 2, 120 + i * 74));
-  }, 720, 1280);
+    lines.forEach((l, i) => ctx.fillText(l, w2 / 2, (120 + i * 74) * k));
+  }, W, H);
 }
 
-/* Caption PNG (fallback when the engine has no libass): full frame, the
-   chunk drawn in the chosen preset's size and position, with the active
-   word in violet when the preset highlights — same look as the preview
+/* Caption PNG (the ONLY caption burn-in path — see renderShort for why
+   libass is never trusted in the wasm engine): full frame, the chunk
+   drawn in the chosen preset's size and position, with the active word
+   in violet when the preset highlights — same look as the preview
    overlay. */
-function captionPng(chunk, activeIdx, preset) {
+function captionPng(chunk, activeIdx, preset, W = 720, H = 1280) {
   const p = preset || B.getCaptionPreset(S.capStyle);
-  return canvasPng((ctx, W, H) => {
-    const fs = p.size;
+  const k = W / 720;                 // preset sizes/margins are designed at 720 wide
+  const marginV = p.marginV * k;
+  return canvasPng((ctx, w2, h2) => {
+    const fs = Math.round(p.size * k);
     ctx.font = `700 ${fs}px Arial, sans-serif`;
     // Lay words out into ≤2 centred lines, keeping per-word widths.
     const spaceW = ctx.measureText(' ').width;
@@ -606,17 +637,17 @@ function captionPng(chunk, activeIdx, preset) {
       lines[lines.length - 1].push({ w: w.w, i, ww });
       lineW += (lineW > 0 ? spaceW : 0) + ww;
     });
-    const lh = fs * 1.3, blockH = lines.length * lh + 26;
-    const y0 = p.previewPos === 'top' ? p.marginV
+    const lh = fs * 1.3, blockH = lines.length * lh + 26 * k;
+    const y0 = p.previewPos === 'top' ? marginV
       : p.previewPos === 'centre' ? (H - blockH) / 2
-      : H - p.marginV - blockH;
+      : H - marginV - blockH;
     const maxW = Math.max(...lines.map(l => l.reduce((a, x) => a + x.ww, 0) + spaceW * (l.length - 1)));
     ctx.fillStyle = 'rgba(0,0,0,0.62)';
-    ctx.beginPath(); ctx.roundRect(W / 2 - maxW / 2 - 22, y0, maxW + 44, blockH, 16); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(W / 2 - maxW / 2 - 22 * k, y0, maxW + 44 * k, blockH, 16 * k); ctx.fill();
     lines.forEach((line, li) => {
       const lw = line.reduce((a, x) => a + x.ww, 0) + spaceW * (line.length - 1);
       let x = W / 2 - lw / 2;
-      const y = y0 + 13 + lh * (li + 0.5);
+      const y = y0 + 13 * k + lh * (li + 0.5);
       ctx.textBaseline = 'middle';
       for (const part of line) {
         ctx.fillStyle = p.highlight && part.i === activeIdx ? '#A78BFA' : '#FFFFFF';
@@ -624,7 +655,7 @@ function captionPng(chunk, activeIdx, preset) {
         x += part.ww + spaceW;
       }
     });
-  }, 720, 1280);
+  }, W, H);
 }
 
 /* ---------------- Sponsored link on download (once per session) ----------------
@@ -646,7 +677,8 @@ function openSmartlinkOnce() {
   } catch (e) { /* an ad call must never disturb a download */ }
 }
 
-/* Render ONE Short (720×1280 MP4) for [start, end] with the current
+/* Render ONE Short (720×1280 MP4, or 1080×1920 at the Full HD
+   quality setting) for [start, end] with the current
    crop, hook and caption style. Shared by the single export and the
    batch queue. `caps` is the captions object to burn (or null); the
    caller decides which moment the captions belong to. Returns the MP4
@@ -660,21 +692,23 @@ async function renderShort({ start, end, caps, onFrac }) {
       await ffw.writeFile(S.srcName, new Uint8Array(await S.file.arrayBuffer()));
       S.srcWritten = true;
     }
-    const filters = await ffw.probeFilters().catch(() => ({ subtitles: false }));
-    const useAss = !!(caps && filters.subtitles);
-    let assName = null;
+    /* Caption burn-in ALWAYS uses the per-word PNG-overlay path below.
+       The pinned @ffmpeg/core wasm ships no fonts, so its libass
+       `subtitles` filter — though probeFilters reports it exists —
+       renders nothing: exports claimed "· captions" while containing
+       none (Phase-1 review, release-blocking). The PNG path is drawn
+       by this app's own canvas code, so what the preview shows is
+       what the export contains. Do not reintroduce an ASS/libass
+       branch unless it is gated on a check that proves glyphs
+       actually render in the wasm engine. */
+    const dims = outDims();
     const captionPngs = [];
-    if (caps && useAss) {
-      assName = 'caps.ass';
-      await ffw.writeFile(assName, new TextEncoder().encode(
-        captionsToAss({ ...caps, offset: start }, B.presetAssStyle(B.getCaptionPreset(S.capStyle)))));
-      written.push(assName);
-    } else if (caps) {
+    if (caps) {
       const evs = caps.events.slice(0, 240);
       const preset = B.getCaptionPreset(S.capStyle);
       for (let i = 0; i < evs.length; i++) {
         const name = `cap${i}.png`;
-        await ffw.writeFile(name, await captionPng(caps.chunks[evs[i].chunk], evs[i].wordIndex, preset));
+        await ffw.writeFile(name, await captionPng(caps.chunks[evs[i].chunk], evs[i].wordIndex, preset, dims.w, dims.h));
         written.push(name);
         captionPngs.push({ name, start: round3(evs[i].start - start), end: round3(evs[i].end - start) });
       }
@@ -683,14 +717,15 @@ async function renderShort({ start, end, caps, onFrac }) {
     const hook = els.hookInput.value.trim();
     if (hook) {
       hookName = 'hook.png';
-      await ffw.writeFile(hookName, await hookPng(hook));
+      await ffw.writeFile(hookName, await hookPng(hook, dims.w, dims.h));
       written.push(hookName);
     }
     if (onFrac) onFrac(0.08);
     ffw.setProgress(({ time }) => { if (onFrac) onFrac(0.08 + 0.9 * clamp(time / 1e6 / Math.max(1, dur), 0, 1)); });
     const baseArgs = {
       srcName: S.srcName, outName: 'short.mp4', start, dur,
-      crop: crop(), assName, hookPng: hookName, captionPngs
+      crop: crop(), hookPng: hookName, captionPngs,
+      outW: dims.w, outH: dims.h
     };
     try {
       await ffw.exec(shortArgs({ ...baseArgs, hasAudio: S.analysis ? S.analysis.hasAudio : true }));
@@ -712,7 +747,12 @@ async function renderShort({ start, end, caps, onFrac }) {
 }
 
 els.exportBtn.addEventListener('click', async () => {
-  if (!S.file || S.exporting) return;
+  if (!S.file) {
+    status('Add a video first — Step 1 above');
+    els.exportStatus.textContent = 'Add a video first — Step 1 above';
+    return;
+  }
+  if (S.exporting) return;
   S.exporting = true;
   openSmartlinkOnce();
   els.exportBtn.disabled = true;
@@ -732,13 +772,15 @@ els.exportBtn.addEventListener('click', async () => {
     els.dlLink.download = 'clipmint-short.mp4';
     els.dlLink.hidden = false;
     els.dlLink.click();
-    setP(1, `Done — your Short (${(blob.size / 1048576).toFixed(1)} MB, 720×1280) is downloading. It was made entirely on this device.`);
+    const dims = outDims();
+    setP(1, `Done — your Short (${(blob.size / 1048576).toFixed(1)} MB, ${dims.w}×${dims.h}) is downloading. It was made entirely on this device.`);
     /* Export history: recorded ONLY here, after a real render finished
        on this device — never pre-filled, never from a server. */
     P.recordExport(store, {
       at: Date.now(), fileName: S.file.name, start: S.start, end: S.end,
       sizeBytes: blob.size, hook: els.hookInput.value.trim(),
-      hasCaptions: !!(S.captions && S.captions.events.length)
+      hasCaptions: !!(S.captions && S.captions.events.length),
+      res: `${dims.w}×${dims.h}`
     });
     renderHistory();
   } catch (e) {
@@ -750,14 +792,20 @@ els.exportBtn.addEventListener('click', async () => {
   }
 });
 
-/* Batch export (Wave A): render every found moment one after another
-   in a queue, each downloading as it finishes. Crop, hook and caption
-   style apply to all; the timed captions are burned ONLY into the
-   moment they were timed for — putting them on another moment would
-   put the wrong words on screen, so the others export without them
-   and the status line says exactly that. */
+/* Batch export (Wave A, ZIP since Phase 2): render every found moment
+   one after another in a queue, then download them together as ONE
+   .zip file (a single moment downloads as the plain MP4). Crop, hook
+   and caption style apply to all; the timed captions are burned ONLY
+   into the moment they were timed for — putting them on another
+   moment would put the wrong words on screen, so the others export
+   without them and the status line says exactly that. */
 if (els.batchBtn) els.batchBtn.addEventListener('click', async () => {
-  if (!S.file || S.exporting) return;
+  if (!S.file) {
+    status('Add a video first — Step 1 above');
+    if (els.batchStatus) els.batchStatus.textContent = 'Add a video first — Step 1 above';
+    return;
+  }
+  if (S.exporting) return;
   const items = S.candidates.length
     ? S.candidates.map(c => ({ ...c }))
     : [{ start: S.start, end: S.end, rank: 0 }];
@@ -768,7 +816,7 @@ if (els.batchBtn) els.batchBtn.addEventListener('click', async () => {
   const total = items.length;
   const setB = t => { if (els.batchStatus) els.batchStatus.textContent = t; };
   try {
-    setB(`Batch export: rendering ${total} moment${total > 1 ? 's' : ''} one after another — each downloads as it finishes. Keep this tab open.`);
+    setB(`Batch export: rendering ${total} moment${total > 1 ? 's' : ''} one after another${total > 1 ? ' — they download together as one ZIP file when all are ready' : ''}. Keep this tab open.`);
     const results = await B.runBatch(items, async (item, i) => {
       const capsHere = S.captions && S.captions.events.length &&
         Math.abs(item.start - S.start) < 0.01 && Math.abs(item.end - S.end) < 0.01 ? S.captions : null;
@@ -776,24 +824,39 @@ if (els.batchBtn) els.batchBtn.addEventListener('click', async () => {
         start: item.start, end: item.end, caps: capsHere,
         onFrac: f => setBar(els.exportBar, (i + f) / total)
       });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `clipmint-short-${item.rank || i + 1}.mp4`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      const dims = outDims();
       P.recordExport(store, {
         at: Date.now(), fileName: S.file.name, start: item.start, end: item.end,
-        sizeBytes: blob.size, hook: els.hookInput.value.trim(), hasCaptions: !!capsHere
+        sizeBytes: blob.size, hook: els.hookInput.value.trim(), hasCaptions: !!capsHere,
+        res: `${dims.w}×${dims.h}`
       });
-      return blob.size;
+      return { name: `clipmint-short-${item.rank || i + 1}.mp4`, blob };
     }, (i, n, item, phase) => {
       if (phase === 'start') setB(`Batch: rendering moment ${item.rank || i + 1} of ${n} — ${fmtTime(item.start)} → ${fmtTime(item.end)}…`);
       if (phase === 'error') setB(`Batch: moment ${item.rank || i + 1} failed — continuing with the next one.`);
     });
     renderHistory();
-    const ok = results.filter(r => r.ok).length;
+    const made = results.filter(r => r.ok).map(r => r.value);
+    const ok = made.length;
+    if (ok === 1) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(made[0].blob);
+      a.download = made[0].name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } else if (ok > 1) {
+      setB(`Batch: packing ${ok} Shorts into one ZIP file…`);
+      const zipFiles = [];
+      for (const m of made) zipFiles.push({ name: m.name, data: new Uint8Array(await m.blob.arrayBuffer()) });
+      const zipBlob = new Blob([B.zipStore(zipFiles)], { type: 'application/zip' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = 'clipmint-shorts.zip';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
     setBar(els.exportBar, 1);
-    setB(`Batch done: ${ok} of ${total} Short${total > 1 ? 's' : ''} downloaded.` +
+    setB(`Batch done: ${ok} of ${total} Short${total > 1 ? 's' : ''} downloaded${ok > 1 ? ' in one ZIP file' : ''}.` +
       (ok < total ? ' The failed ones can be exported one by one above.' : '') +
       (S.captions && S.captions.events.length && total > 1
         ? ' Your timed captions were burned only into the moment they were timed for; crop, hook and caption style applied to all.'
@@ -811,7 +874,7 @@ if (els.batchBtn) els.batchBtn.addEventListener('click', async () => {
 els.dlLink.addEventListener('click', openSmartlinkOnce);
 
 els.thumbBtn.addEventListener('click', async () => {
-  if (!S.url) return;
+  if (!S.url) { status('Add a video first — Step 1 above'); return; }
   try {
     const canvas = await grabFrame(S.url, els.preview.currentTime || S.start, crop(), 720, 1280);
     const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.9));
@@ -824,6 +887,32 @@ els.thumbBtn.addEventListener('click', async () => {
     status('Thumbnail saved — the exact frame and crop from your preview.');
   } catch (e) { status('Thumbnail failed: ' + e.message); }
 });
+
+/* Export quality control (Phase-2 stretch): rendered by JS into the
+   existing export controls, just before the Export MP4 button — a
+   plain <select> switching renderShort between 720×1280 (standard)
+   and 1080×1920 (full HD). Session-only; 720 remains the default. */
+if (els.exportBtn && els.exportBtn.parentNode) {
+  const lab = document.createElement('label');
+  lab.className = 'fine';
+  lab.appendChild(document.createTextNode('Export quality '));
+  const sel = document.createElement('select');
+  sel.id = 'qualitySel';
+  sel.setAttribute('aria-label', 'Export quality');
+  for (const [v, t] of [['720', '720 × 1280 — Standard'], ['1080', '1080 × 1920 — Full HD']]) {
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = t;
+    sel.appendChild(opt);
+  }
+  sel.value = S.outSize;
+  sel.addEventListener('change', () => {
+    S.outSize = sel.value === '1080' ? '1080' : '720';
+    const d = outDims();
+    status(`Export quality set to ${d.w}×${d.h}.`);
+  });
+  lab.appendChild(sel);
+  els.exportBtn.parentNode.insertBefore(lab, els.exportBtn);
+}
 
 /* On load: offer to resume the saved project (if any) and show the
    export history recorded on this device. */

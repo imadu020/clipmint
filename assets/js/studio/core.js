@@ -102,11 +102,14 @@ export function sceneChanges(motion, floor = 22, medianMult = 2.5, minGap = 1) {
    analysis: { duration, windows, silences, motion, scenes, hasAudio }
    A candidate window is scored on loudness (mean + peaks), motion, scene
    density and a "hook" term (how strong its first 2 seconds are), with a
-   hard penalty for silence. Scores are 0..1 and comparable across windows. */
-export function scoreWindow(analysis, a, b) {
-  const { windows = [], silences = [], motion = [], scenes = [], hasAudio = true } = analysis;
+   hard penalty for silence. Scores are 0..1 and comparable across windows.
+   scoreComponents exposes the individual terms so the UI can show the
+   visitor WHY a moment scored as it did — the real components, honestly
+   labelled, never a "virality" number. */
+export function scoreComponents(analysis, a, b) {
+  const { windows = [], silences = [], motion = [], scenes = [], hasAudio = true } = analysis || {};
   const len = b - a;
-  if (len <= 0) return 0;
+  if (len <= 0) return { loudness: 0, peak: 0, motion: 0, hook: 0, scenes: 0, silence: 0, score: 0 };
   let loudScore = 0.45, peakScore = 0.45, hookAudio = 0.45;
   if (hasAudio && windows.length) {
     loudScore = clamp((meanDb(windows, a, b) + 55) / 40, 0, 1);          // -55..-15 dB
@@ -124,28 +127,69 @@ export function scoreWindow(analysis, a, b) {
   const sil = hasAudio ? silenceFraction(silences, a, b) : 0;
   const score = 0.30 * loudScore + 0.15 * peakScore + 0.25 * motionScore
               + 0.10 * sceneScore + 0.20 * hookScore - 0.50 * sil;
-  return round3(clamp(score, 0, 1));
+  return {
+    loudness: round3(loudScore), peak: round3(peakScore), motion: round3(motionScore),
+    hook: round3(hookScore), scenes: round3(sceneScore), silence: round3(sil),
+    score: round3(clamp(score, 0, 1))
+  };
+}
+
+export function scoreWindow(analysis, a, b) {
+  return scoreComponents(analysis, a, b).score;
+}
+
+/* ---------- Silent-edge trim for candidate windows ----------
+   A grid window can straddle a silent span: dead air at its head or
+   tail. Using the analysis's silence regions, pull each edge in to the
+   silence boundary — but only when real content survives: if trimming
+   would leave less than minLen seconds (the 30s Shorts floor), the
+   window is mostly dead air at its edges and is rejected outright
+   (ok:false) rather than offered as-is. A sub-half-second nibble is
+   not worth moving an edge for and leaves the window untouched. */
+export function trimSilentEdges(analysis, a, b, minLen = 30) {
+  const silences = (analysis && analysis.silences) || [];
+  let s = a, e = b;
+  for (const r of silences) {
+    if (r.start <= s && r.end > s) s = Math.max(s, Math.min(r.end, b));
+    if (r.start < e && r.end >= e) e = Math.min(e, Math.max(r.start, a));
+  }
+  s = round3(s); e = round3(e);
+  if ((s - a) + (b - e) < 0.5) return { start: a, end: b, trimmed: false, ok: true };
+  if (e - s < minLen - 1e-9) return { start: a, end: b, trimmed: true, ok: false };
+  return { start: s, end: e, trimmed: true, ok: true };
 }
 
 /* Rank candidate windows (30–60s, the Shorts promise) and choose the set
    of `count` non-overlapping windows with the highest TOTAL score —
    weighted interval scheduling, so one sprawling pick cannot strand the
-   remaining slots in dead air. A video shorter than 30s yields the whole
-   video as its single moment. Picks after the first must clear a small
-   quality floor (0.15) — one strong moment beats three weak ones. */
+   remaining slots in dead air. Before scoring, every grid window has
+   its silent head/tail trimmed to the silence boundary
+   (trimSilentEdges); a window that trimming would gut is dropped, so
+   a half-silent straddler is never offered as-is. A video shorter than
+   30s yields the whole video as its single moment. Picks after the
+   first must clear a quality floor (0.30) — one strong moment beats
+   three weak ones. Every pick carries its score components (`parts`)
+   so the UI can show honest reasons for the score. */
 export function pickMoments(analysis, count = 3) {
   const duration = analysis.duration || 0;
   if (duration < 3) return [];
   if (duration < 30) {
-    return [{ start: 0, end: round3(duration), score: scoreWindow(analysis, 0, duration), rank: 1 }];
+    const end = round3(duration);
+    return [{ start: 0, end, score: scoreWindow(analysis, 0, duration), parts: scoreComponents(analysis, 0, duration), rank: 1 }];
   }
   let lens = [60, 45, 30].filter(l => l <= duration);
   if (duration <= 75) lens.push(Math.min(60, Math.floor(duration)));
   lens = [...new Set(lens)];
   const cands = [];
+  const seen = new Set();
   for (const len of lens) {
     for (let a = 0; a + len <= duration + 1e-6; a += 2) {
-      cands.push({ start: round3(a), end: round3(a + len), score: scoreWindow(analysis, a, a + len) });
+      const tr = trimSilentEdges(analysis, round3(a), round3(a + len));
+      if (!tr.ok) continue;
+      const key = tr.start + ':' + tr.end;
+      if (seen.has(key)) continue;   // trimming can collapse neighbours into one window
+      seen.add(key);
+      cands.push({ start: tr.start, end: tr.end, score: scoreWindow(analysis, tr.start, tr.end), parts: scoreComponents(analysis, tr.start, tr.end) });
     }
   }
   cands.sort((x, y) => x.end - y.end || x.start - y.start);
@@ -174,7 +218,7 @@ export function pickMoments(analysis, count = 3) {
     i = p[i - 1]; k--;
   }
   picked.sort((x, y) => y.score - x.score);
-  const strong = picked.filter((p2, idx) => idx === 0 || p2.score >= 0.15);
+  const strong = picked.filter((p2, idx) => idx === 0 || p2.score >= 0.3);
   return strong.map((p2, idx) => ({ ...p2, rank: idx + 1 }));
 }
 
@@ -242,9 +286,15 @@ export function buildCaptionsFromPhrases(phrases) {
   return { chunks, events };
 }
 
-/* ---------- ASS burn-in (libass) ----------
-   PlayRes is the export frame (720×1280). One Dialogue event per word:
-   the chunk is shown with the spoken word in ClipMint violet. */
+/* ---------- ASS subtitle rendering (reference implementation) ----------
+   NOTE: the export path does NOT use this — the pinned @ffmpeg/core
+   wasm ships no fonts, so libass renders nothing there and captions
+   are burned in as PNG overlays instead (see studio.js renderShort).
+   This renderer is kept as the tested reference for the caption
+   presets' parameters (size / alignment / margin / highlight), which
+   the PNG path mirrors. PlayRes is the export frame (720×1280). One
+   Dialogue event per word: the chunk is shown with the spoken word
+   in ClipMint violet. */
 export function assEscape(s) { return String(s).replace(/\n/g, '\\N').replace(/[{}\\]/g, ''); }
 const ASS_VIOLET = '&H00ED3A7C'; // #7C3AED in AABBGGRR
 const ASS_WHITE = '&H00FFFFFF';
