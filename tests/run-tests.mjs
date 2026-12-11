@@ -5,6 +5,7 @@ import * as C from '../assets/js/studio/core.js';
 import * as F from '../assets/js/studio/ffargs.js';
 import * as P from '../assets/js/studio/projects.js';
 import * as B from '../assets/js/studio/beyond.js';
+import * as G from '../assets/guides.js';
 
 let pass = 0, fail = 0;
 const pending = [];
@@ -550,6 +551,25 @@ test('zip: STORE archive round-trips names, data and CRCs', () => {
   }
   assert.deepEqual(seen.sort(), files.map(f => f.name).sort());
   assert.deepEqual([...B.zipStore([]).slice(0, 4)], [0x50, 0x4b, 0x05, 0x06], 'empty input → bare EOCD');
+});
+
+/* --- Guide tools (11 Dec query programme) --- */
+test('guides: moment plan is realistic and flags over-asking', () => {
+  const p = G.momentPlan(20, 'podcast', 3);
+  assert.equal(p.realistic, 5); assert.equal(p.runs, 1); assert.equal(p.overAsking, false);
+  assert.ok(p.lo >= 20 && p.hi <= 60);
+  assert.equal(G.momentPlan(10, 'tutorial', 9).overAsking, true);
+  assert.equal(G.momentPlan(60, 'lecture', 7).runs, 3);
+});
+test('guides: posting schedule spaces dates by the gap', () => {
+  assert.deepEqual(G.postingSchedule(3, '2026-12-14', 2),
+    ['2026-12-14', '2026-12-16', '2026-12-18']);
+  assert.deepEqual(G.postingSchedule(2, 'not-a-date', 1), []);
+});
+test('guides: caption chunks respect words-per-chunk', () => {
+  assert.deepEqual(G.captionChunks('one two three four five', 2),
+    [['one','two'],['three','four'],['five']]);
+  assert.deepEqual(G.captionChunks('   ', 3), []);
 });
 
 await Promise.all(pending);

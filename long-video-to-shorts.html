@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Long Video to Shorts — Free Clip Maker, No Watermark | ClipMint</title>
+<meta name="description" content="Turn a long video into Shorts free: find up to 3 best moments, reframe 9:16, add hook and word-by-word captions, export MP4. No watermark, no upload.">
+<meta property="og:title" content="Long Video to Shorts — Free Clip Maker, No Watermark | ClipMint">
+<meta property="og:description" content="Turn a long video into Shorts free: find up to 3 best moments, reframe 9:16, add hook and word-by-word captions, export MP4. No watermark, no upload.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://clipmint-580.pages.dev/long-video-to-shorts">
+<link rel="canonical" href="https://clipmint-580.pages.dev/long-video-to-shorts">
+<meta property="og:image" content="https://clipmint-580.pages.dev/assets/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Long Video to Shorts — Free Clip Maker, No Watermark | ClipMint">
+<meta name="twitter:description" content="Turn a long video into Shorts free: find up to 3 best moments, reframe 9:16, add hook and word-by-word captions, export MP4. No watermark, no upload.">
+<meta name="twitter:image" content="https://clipmint-580.pages.dev/assets/og.png">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "HowTo", "name": "How to turn a long video into Shorts", "description": "Find the best moments in a long video, reframe vertical, add hook and captions, and export a Short free in your browser.", "url": "https://clipmint-580.pages.dev/long-video-to-shorts", "step": [{"@type": "HowToStep", "position": 1, "name": "Add your long video", "text": "Open ClipMint Studio and drop in an MP4, WebM or MOV file. It is read on your device and never uploaded."}, {"@type": "HowToStep", "position": 2, "name": "Find the best moments", "text": "ClipMint scores every 30\u201360 second window by loudness, motion and scene changes and proposes up to 3 moments with the reasons each scored well."}, {"@type": "HowToStep", "position": 3, "name": "Pick and trim one moment", "text": "Choose candidate 1, 2 or 3, or drag the Start and End sliders to any part of the video. Trim silent heads and tails."}, {"@type": "HowToStep", "position": 4, "name": "Reframe to vertical 9:16", "text": "Pan and zoom the crop so the speaker or action stays in frame, and write a hook title for the first 2 seconds."}, {"@type": "HowToStep", "position": 5, "name": "Add captions", "text": "Paste the spoken script and ClipMint times it word by word, or use speech captions through your microphone. Pick one of four styles."}, {"@type": "HowToStep", "position": 6, "name": "Export and download", "text": "Export a 720\u00d71280 or 1080\u00d71920 MP4 with crop, hook and captions burned in, then post it to Shorts, Reels or TikTok."}]}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/motion.css">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg"><link rel="icon" type="image/x-icon" href="favicon.ico"><link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png"><link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png"><link rel="icon" type="image/png" sizes="48x48" href="assets/icons/favicon-48.png"><link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+</head><body>
+<header class="topbar"><a class="logo" href="/"><img class="logo-mark" src="assets/logo.svg" alt="" width="34" height="34">Clip<span>Mint</span></a>
+<nav><a href="/">Home</a><a href="/studio">Make Shorts</a><a href="/tools">Free Tools</a><a href="/guides" class=active>Guides</a><a href="/samples">Samples</a><a href="/faq">FAQ</a></nav>
+<a class="cta small" href="/studio">Make Shorts — Free</a></header>
+<aside class="ad-rail rail-left" aria-label="Advertisement"><div class="ad-slot" data-slot="rail-left"></div></aside>
+<aside class="ad-rail rail-right" aria-label="Advertisement"><div class="ad-slot" data-slot="rail-right"></div></aside>
+<main>
+<p class="breadcrumb"><a href="/">Home</a> › <a href="/guides">Guides</a> › Long video to Shorts</p>
+<section class="hero slim"><p class="eyebrow">Guide · Free clip maker</p><h1>How to turn a long video into Shorts — free, no watermark</h1>
+<p class="lede">A long video usually contains a few moments that work on their own. The job is finding them, reframing them vertical, and packaging each one with its own hook and captions. Here is the whole workflow, plus a planner so you ask your footage for a realistic number of clips.</p>
+<p><a class="cta" href="/studio">Turn my long video into a Short — free</a> <a class="cta ghost" href="/samples">Watch real samples</a></p></section>
+
+<section class="tool"><p class="eyebrow">Planner</p><h2>How many Shorts should you expect?</h2>
+<p>Most repurposing fails by asking for too many clips. A 20-minute talking-head video typically holds a handful of standalone moments — strong claims, one demonstration, one story — not fifteen. Plan honestly first:</p>
+<label>Source video length (minutes)<input id="planMinutes" type="number" min="1" max="600" value="20"></label>
+<label>Kind of video<select id="planKind"><option value="podcast">Podcast / interview</option><option value="tutorial">Tutorial</option><option value="gameplay">Gameplay</option><option value="vlog">Vlog</option><option value="lecture">Lecture / webinar</option><option value="stream">Livestream</option></select></label>
+<label>Shorts you want<input id="planWanted" type="number" min="1" max="30" value="3"></label>
+<button class="cta" id="planBtn" type="button">Make my moment plan</button>
+<div id="planOut" aria-live="polite"></div></section>
+
+<section><h2>The 6 steps, in ClipMint Studio</h2><ol class="checklist">
+<li><strong>Add your video.</strong> MP4, WebM or MOV, ideally under ~500 MB. Everything runs in your browser — there is no upload and no account.</li>
+<li><strong>Find the best moments.</strong> ClipMint scores every 30–60 second window by loudness, motion and scene changes, then proposes up to 3 non-overlapping moments, each with plain-English reasons (for example “loud, energetic audio” or “lots of movement”).</li>
+<li><strong>Pick 1, 2 or 3 — then trim.</strong> Cut silent heads and tails; the silence map shows dead air you can click to trim off the edges. A moment should start on the claim, not on “so, um, today…”.</li>
+<li><strong>Reframe 9:16 on purpose.</strong> Pan and zoom so the speaker's eyes sit in the upper third and captions have room below. A letterboxed 16:9 clip buried in black bars is not a Short.</li>
+<li><strong>Hook + captions.</strong> The hook title covers the first 2 seconds; <a href="/captions-for-shorts">word-by-word captions</a> carry viewers watching on mute. Rewrite the opening if the moment starts mid-thought.</li>
+<li><strong>Export.</strong> 720×1280 by default, 1080×1920 if you choose Full HD — MP4, no watermark, ready for Shorts, Reels and TikTok. Batch-export all moments as one ZIP.</li></ol></section>
+
+<section><h2>What “AI clip maker” tools actually do — and what ClipMint does</h2>
+<p>Cloud clippers such as OpusClip, Vizard and Kapwing transcribe your video on their servers, score moments from the transcript, and track faces in the crop. Their free tiers are samplers: typically 10–60 credits a month, watermarked exports, and projects that expire in days. That may be worth paying for if you clip daily.</p>
+<p>ClipMint makes a different trade, and we state it plainly: <strong>no transcript, no face tracking, no server</strong>. Moment-finding is a deterministic heuristic over loudness, motion and scene changes, running on your device. In exchange it is free without credits, has no watermark, needs no account, and your unpublished footage never leaves your machine. If a moment matters, you can always override the picks with the sliders — the automatic moments are a starting point, not a cage.</p>
+<div class="tablewrap"><table><tr><th></th><th>Cloud AI clippers (free tiers)</th><th>ClipMint</th></tr>
+<tr><td><strong>Price</strong></td><td>Free sampler, then roughly $15–29/month</td><td>Free, no credits</td></tr>
+<tr><td><strong>Watermark</strong></td><td>Usually on free exports</td><td>Never</td></tr>
+<tr><td><strong>Your file</strong></td><td>Uploaded to their cloud</td><td>Never leaves your device</td></tr>
+<tr><td><strong>Moment-finding</strong></td><td>Transcript + language model scoring</td><td>Loudness, motion, scene changes — with reasons shown</td></tr>
+<tr><td><strong>Captions</strong></td><td>Automatic transcription</td><td>Timed from your pasted script, or speech via your mic</td></tr></table></div>
+<p class="fine">Competitor free-tier details summarised from their public pricing pages as reported in December 2026 round-ups; plans change, so check before you pay anyone.</p></section>
+
+<section><h2>Choosing moments that survive on their own</h2><ul class="checklist">
+<li><strong>Self-contained:</strong> a viewer who never saw the long video understands the point within seconds.</li>
+<li><strong>Opens on a claim:</strong> the first line is the interesting part, not the setup for it.</li>
+<li><strong>One idea per Short:</strong> if you need “and also…”, that is a second Short.</li>
+<li><strong>20–45 seconds is a good target</strong> for repurposed clips even though Shorts can run longer; every second must earn the next.</li>
+<li><strong>Different packaging each time:</strong> five clips with the long video's title look like one idea repeated. Use the free <a href="/tools#hook">Hook &amp; Title Generator</a>.</li></ul>
+<p>Repurposing your own uploads specifically? Follow the <a href="/repurpose-youtube-video">YouTube repurposing workflow</a> — including linking each Short back to its long video.</p></section>
+
+<section class="tool ctaband"><p class="eyebrow">Free · In your browser</p><h2>Your long video already contains the Shorts.</h2><p>Drop it into the Studio and see the moments it finds — up to 3, with reasons, before you commit to anything.</p><a class="cta" href="/studio">Find my best moments — free</a></section>
+
+</main>
+<footer>
+<div class="footgrid">
+<div><strong>ClipMint</strong><p>The free in-browser Shorts maker: upload a long video, download a finished Short. Your files never leave your device.</p></div>
+<div><strong>Guides</strong><a href="/long-video-to-shorts">Long video to Shorts</a><a href="/captions-for-shorts">Captions for Shorts</a><a href="/repurpose-youtube-video">Repurpose a YouTube video</a><a href="/guides">All guides</a></div>
+<div><strong>Start</strong><a href="/studio">Make Shorts</a><a href="/tools">Free Tools</a><a href="/samples">Samples</a><a href="/faq">FAQ</a></div>
+</div>
+<p class="fine">ClipMint Studio runs entirely in your browser (FFmpeg.wasm, LGPL). Your videos are never uploaded. Samples show our own channel work — we never publish fake client results.</p>
+</footer>
+<script src="assets/js/ads.js"></script>
+<script type="module" src="assets/guides.js"></script>
+<script defer src="assets/motion.js"></script>
+</body></html>
