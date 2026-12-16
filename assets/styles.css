@@ -173,3 +173,11 @@ footer{padding:var(--s4) var(--s2)}
 .cappreview.clean-top{top:16%;font-size:20px;font-weight:650}.cappreview.big-centre{top:42%;font-size:38px}
 .planout{background:var(--field);border:1px solid var(--field-line);border-radius:var(--r-s);padding:14px;margin-top:14px}
 .planout li{margin:8px 0}
+
+/* Ads fix 16 Dec 2026: label only on actual fill; 728 leader never loads
+   on phones (loader viewport-gates display:none slots). */
+.ad-slot .ad-label{display:none}
+.ad-slot.filled .ad-label{display:block}
+.ad-slot .ad-body{display:flex;justify-content:center;overflow:hidden;max-width:100%}
+@media (max-width:760px){.ad-slot.leader-slot,.ad-slot.leader,.ad-slot[data-slot="page-top"],.ad-slot[data-ad-slot="page-top"],.ad-slot[data-slot="home-top"],.ad-slot[data-slot="leader"]{display:none!important}}
+@media print{.ad-slot{display:none!important}}
